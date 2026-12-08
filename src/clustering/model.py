@@ -87,7 +87,7 @@ for name, (_, base, _, _, _) in models.items():
     summary += [b.to_dict() | {"config": "baseline"}, t.to_dict() | {"config": "tuned"}]
 
 summary = pd.DataFrame(summary)[["model", "config", "k", "param_name", "param",
-                                 "silhouette", "davies_bouldin", "smallest_cluster"]]
+                                "silhouette", "davies_bouldin", "smallest_cluster"]]
 summary.to_csv(TABLES / "clustering_baseline_vs_tuned.csv", index=False)
 print("\n" + summary.to_string(index=False))
 

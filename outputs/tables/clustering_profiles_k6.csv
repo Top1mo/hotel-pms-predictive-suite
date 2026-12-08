@@ -1,7 +1,7 @@
 cluster,size,lead_time,weekend_nights,week_nights,adults,children,repeated_guest,has_company,top_segment,top_customer,adr_after,cancel_rate_after
-0,8404,197.76,1.13,3.01,1.93,0.07,0.0,0.0,Online TA,Transient,105.57,0.41
-1,11478,37.37,0.8,2.09,1.76,0.03,0.0,0.0,Online TA,Transient,102.0,0.24
-2,13951,51.09,0.82,2.09,1.79,0.01,0.0,0.0,Online TA,Transient,107.69,0.29
-3,6169,72.31,0.92,2.34,2.5,0.72,0.0,0.0,Online TA,Transient,159.85,0.35
-4,1278,33.7,0.55,1.7,1.26,0.02,0.0,1.0,Corporate,Transient,85.28,0.15
-5,1291,12.3,0.4,1.27,1.27,0.03,1.0,0.68,Corporate,Transient,65.84,0.11
+0,6327,7.1,0.47,1.3,2.04,0.11,0.05,0.04,Online TA,Transient,111.5,0.15
+1,11111,96.41,0.75,1.99,1.95,0.01,0.0,0.0,Online TA,Transient,108.42,0.39
+2,4420,152.8,0.72,1.96,1.56,0.01,0.01,0.06,Offline TA/TO,Transient-Party,88.9,0.26
+3,5034,11.71,0.45,1.29,1.0,0.0,0.19,0.31,Online TA,Transient,92.14,0.16
+4,6344,95.48,0.96,2.46,2.5,0.7,0.0,0.0,Online TA,Transient,156.56,0.38
+5,9418,90.98,1.51,3.79,1.91,0.03,0.0,0.01,Online TA,Transient,104.16,0.35

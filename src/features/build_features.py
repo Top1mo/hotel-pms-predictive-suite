@@ -4,8 +4,13 @@ import pandas as pd
 from sklearn.base import BaseEstimator, TransformerMixin
 MONTHS = {m: i+1 for i,m in enumerate(['January','February','March','April','May','June','July','August','September','October','November','December'])}
 
+# More than 2 babies in one booking is impossible (the data had 9 and 10). cleaning.py already
+# fixes the training data; this repeats the rule for new bookings typed into the app.
+MAX_BABIES = 2
+
 def engineer_features(df):
     df = df.copy()
+    df['Babies'] = df['Babies'].astype(float).where(df['Babies'] <= MAX_BABIES)   # impossible -> missing
     company = df['Company'].astype('string').str.strip().replace({'NULL': pd.NA, '': pd.NA})
     df['Has_Company'] = company.notna().astype(int)
     month = df['ArrivalDateMonth'].map(MONTHS).astype(float)
@@ -16,6 +21,10 @@ def engineer_features(df):
     df['Is_Weekend_Arrival'] = (date.dt.dayofweek >= 5).astype(int)
     df['Total_Stay_Nights'] = df['StaysInWeekendNights'] + df['StaysInWeekNights']
     df['Total_Guests'] = df['Adults'] + df['Children'] + df['Babies']
+    # Yes/no history flags (used by clustering): the counts are 97-98% zeros with a few
+    # huge values (up to 21 and 72), which made distance-based models split off tiny groups.
+    df['Has_Prev_Cancellation'] = (df['PreviousCancellations'] > 0).astype(int)
+    df['Has_Prev_Booking'] = (df['PreviousBookingsNotCanceled'] > 0).astype(int)
     df['Is_Family'] = np.where((df['Children']>0)|(df['Babies']>0), 1., np.where(df[['Children','Babies']].isna().any(axis=1), np.nan, 0.))
     return df
 

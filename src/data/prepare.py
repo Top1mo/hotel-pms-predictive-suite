@@ -20,6 +20,10 @@ def prepare(config_path=None):
         raw_path = ROOT/raw_path
     raw = load_h2(raw_path, cfg['data']['expected_rows'])
     clean = clean_dataset(raw)
+    # The one official clean dataset for the whole team (before any split).
+    cleaned = ROOT/'data'/'cleaned'
+    cleaned.mkdir(parents=True, exist_ok=True)
+    clean.to_csv(cleaned/'H2_cleaned.csv', index=True)
     p = cfg['project']
     parts, manifest = split_bookings(clean, p['random_seed'], p['test_size'], p['val_size'])
     out = ROOT/'data'/'splits'
@@ -39,6 +43,12 @@ def prepare(config_path=None):
     reports.mkdir(parents=True, exist_ok=True)
     (reports/'preparation_report.json').write_text(json.dumps(report, indent=2), encoding='utf-8')
     return raw, parts, report
+
+def load_clean():
+    """The full official clean dataset (all rows, before splitting), with real dates."""
+    return pd.read_csv(ROOT/'data'/'cleaned'/'H2_cleaned.csv', index_col='row_id',
+                       dtype={c:'string' for c in CATEGORICAL_COLUMNS if c != 'ReservationStatusDate'},
+                       parse_dates=['ReservationStatusDate', 'ArrivalDate'])
 
 def load_partition(name):
     if name not in ('train','validation','test'):

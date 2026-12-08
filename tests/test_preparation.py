@@ -25,12 +25,12 @@ def test_cleaning_removes_duplicates_but_retains_extremes_and_unknowns(sample):
     sample=sample.iloc[:3].copy()
     sample.loc[sample.index[0], ['Adults','Children','Babies']]=[0,0,0]
     sample.loc[sample.index[1], ['Adults','Children','Babies']]=[0,np.nan,0]
-    sample.loc[sample.index[2], 'ADR']=5400
+    sample.loc[sample.index[2], 'ADR']=510      # rare but realistic: kept
     doubled=pd.concat([sample,sample.iloc[[2]]])
     result=clean_dataset(doubled)
     assert len(result)==2
     assert not result.duplicated().any()
-    assert result['ADR'].max()==5400
+    assert result['ADR'].max()==510
     assert result['Children'].isna().sum()==1
 
 def test_company_missing_variants(sample):
@@ -92,3 +92,29 @@ def test_cleaning_keeps_distinct_outcomes_and_reports_counts(sample):
     assert report['removed_exact_duplicate_rows'] == 1
     assert report['removed_known_zero_guest_rows'] == 0
     assert report['exact_duplicates_remaining'] == 0
+
+
+def test_cleaning_fixes_impossible_values_and_columns(sample):
+    sample = sample.iloc[:3].copy()
+    sample['Adults'] = 2
+    sample.loc[sample.index[0], 'Babies'] = 10
+    sample.loc[sample.index[1], 'ADR'] = 5400
+    result = clean_dataset(sample)
+    assert len(result) == 3                                   # bookings are kept
+    assert result['Babies'].isna().sum() == 1                 # only the wrong value is missing
+    assert result['ADR'].isna().sum() == 1
+    assert 'ArrivalDateWeekNumber' not in result
+    assert str(result['ArrivalDate'].dtype).startswith('datetime')
+    X, y = task_data(result, 'regression')
+    assert len(X) == 2 and y.notna().all()                   # missing target dropped for regression
+    X, y = task_data(result, 'classification')
+    assert len(X) == 3
+
+
+def test_features_treat_impossible_babies_as_missing(sample):
+    sample = sample.iloc[:2].copy()
+    sample['Adults'] = 2
+    sample['Children'] = 0
+    sample['Babies'] = [10, 1]
+    feats = engineer_features(sample)
+    assert np.isnan(feats['Babies'].iloc[0]) and feats['Babies'].iloc[1] == 1

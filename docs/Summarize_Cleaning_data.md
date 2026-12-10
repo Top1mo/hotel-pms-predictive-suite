@@ -1,11 +1,39 @@
 # Data Cleaning Summary — H2 (City Hotel)
 
 This file explains every step of the data cleaning, what was found, what was done, and why.
+The code is in `src/preprocessing/cleaning.py`; `python main.py prepare` runs it.
+
+## How to use the clean data
+
+Run once from the project root:
+
+```
+python main.py prepare
+```
+
+This creates:
+
+| File | What it is |
+|---|---|
+| `data/cleaned/H2_cleaned.csv` | **The official clean dataset** (all 53,274 bookings, before splitting) |
+| `data/splits/train.csv`, `validation.csv`, `test.csv` | The same clean data split 60/20/20 (grouped) |
+| `outputs/person3/preparation_report.json` | Numbers from every cleaning step |
+
+Load it in code (dates and types come back correctly):
+
+```python
+from src.data.prepare import load_clean, load_partition
+df = load_clean()                    # full clean data, for EDA / clustering profiles
+train = load_partition("train")      # for training models
+```
+
+Use **train** for fitting models and **validation** for tuning. Keep **test** for the final evaluation only.
 
 | | Rows | Columns |
 |---|---|---|
-| Raw data (`H2.csv`) | 79,330 | 31 |
-| Cleaned data (`H2_clean.csv`) | **53,274** | **32** (1 new column: `ArrivalDate`) |
+| Raw data (`data/raw/H2.csv`) | 79,330 | 31 |
+| Clean data (`data/cleaned/H2_cleaned.csv`) | **53,274** | **31** (`ArrivalDateWeekNumber` dropped, `ArrivalDate` added) |
+| Train / validation / test | 31,965 / 10,689 / 10,620 | |
 
 **Main rule:** cleaning only uses **fixed rules** (the same answer whatever the data is).
 Anything **learned from the data** (filling missing values with a median, scaling, one-hot encoding)
@@ -143,14 +171,15 @@ Other high prices (€510, €451, €375 ...) are rare but realistic and were *
 
 ---
 
-## 6. Types and dates
+## 6. Columns, types and dates
 
+- `ArrivalDateWeekNumber` is **dropped**: it repeats the arrival date and does not follow the normal calendar
+  week (usually 1 higher). Seasonality is covered by the month (sin/cos features).
 - `ReservationStatusDate`: text → real date. A CSV stores dates as text, and pandas does not convert them automatically.
 - New column `ArrivalDate`: built from `ArrivalDateYear` + `ArrivalDateMonth` (month name → number) + `ArrivalDateDayOfMonth`.
   Arrivals run from **2015-07-01 to 2017-08-31**.
-- `Children` and `Babies`: stored as whole numbers (`Int64`, which allows missing values).
-  Note: a CSV does not remember this type, so after loading `H2_clean.csv`, convert them again:
-  `df[["Children", "Babies"]] = df[["Children", "Babies"]].astype("Int64")`.
+- `Children` and `Babies` show as decimals (0.0, 1.0) because they contain missing values; the values are still
+  whole numbers. `load_clean()` reads the dates back as real dates.
 
 ---
 
@@ -159,7 +188,7 @@ Other high prices (€510, €451, €375 ...) are rare but realistic and were *
 | Finding | Rows | Decision | Reason |
 |---|---|---|---|
 | `ADR` = 0 | 953 | Keep | Half are `Complementary` (free stays given by the hotel); a regression-only decision |
-| 0 nights | 231 | Keep | Possibly day-use rooms; team decision |
+| 0 nights | 231 | Keep | 94% checked out the same day. **All have ADR = 0** because ADR is per night, so the **regression task should drop them** |
 | 0 adults with children | 219 | Keep | Probably a wrong `Adults` value, but the true value is unknown |
 | `IsRepeatedGuest` does not match history columns | 189 + 817 | Keep | Probably different systems or definitions; cannot be fixed |
 | `PreviousCancellations` spike at 11 | 27 | Keep | Probably one company or agent; handled later with `log1p` for clustering |
@@ -194,10 +223,11 @@ because it always gives a real whole number (a median can be 0.5).
 | | Value |
 |---|---|
 | Rows | 53,274 |
-| Columns | 32 |
+| Columns | 31 |
 | Rows removed | 26,056 (167 zero-guest + 25,889 duplicates) = 32.8% |
 | Values set to missing | 9 (2 `Babies`, 1 `ADR`, 2 + 4 `Undefined`) |
 | Cancel rate | 30.1% |
+| Split (train / validation / test) | 31,965 / 10,689 / 10,620 |
 
 ---
 
@@ -217,20 +247,14 @@ It is the answer itself, so it can never be a feature.
 and those bookings cancel only 5.3% of the time (vs 33.2% otherwise), because canceled bookings never reach
 check-in. Using it would secretly tell the model "this guest arrived". `ReservedRoomType` is known at booking and is safe.
 
-**`ArrivalDateWeekNumber`** does not follow the normal calendar week (usually 1 higher), so the dataset uses its own numbering.
-The team drops this column as redundant.
-
 ---
 
-## Note for the team
+## What each task should know
 
-The team's `cleaning.py` gives the same 53,274 rows, but does **not** yet include:
-- `Babies` > 2 → missing
-- `ADR` > 1000 → missing
-
-Add these two lines so everyone uses the same data:
-
-```python
-df.loc[df["Babies"] > 2, "Babies"] = np.nan
-df.loc[df["ADR"] > 1000, "ADR"] = np.nan
-```
+- **Regression (ADR):** the booking with ADR 5,400 now has a missing ADR, and `task_data` drops it automatically.
+  Also drop the 231 zero-night bookings (their ADR is always 0, not a real price).
+- **Classification (IsCanceled):** all 53,274 bookings can be used.
+- **Clustering:** all 53,274 bookings can be used; outcomes are only used afterwards to describe clusters.
+- **Impossible babies in new bookings** (for example in the app) are also handled by `build_features.py`.
+- The split changed from 31,921 / 10,650 / 10,703 to 31,965 / 10,689 / 10,620 when the babies fix was added
+  (the split groups bookings by their input values). **Rerun `python main.py prepare` and retrain** after pulling.

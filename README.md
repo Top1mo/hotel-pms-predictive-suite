@@ -34,7 +34,7 @@ python src/data/download.py
 
 If the last step prints `Verified H2.csv: ... rows, ... columns.`, the raw dataset is ready.
 
-To generate the cleaned dataset (`data/cleaned/H2_cleaned.csv`), open and run `src/data/Data_cleaning.ipynb`.
+To generate the cleaned dataset (`data/cleaned/H2_cleaned.csv`) and the train/validation/test splits, run `python main.py prepare` (see below). The old notebook `src/data/Data_cleaning.ipynb` is exploration only.
 
 ## About the data
 
@@ -63,6 +63,8 @@ hotel-pms-predictive-suite/
 ├── data/
 │   ├── raw/
 │   └── cleaned/
+├── docs/
+│   └── Summarize_Cleaning_data.md
 ├── src/
 │   ├── data/
 │   ├── preprocessing/
@@ -105,7 +107,15 @@ so everyone's environment stays in sync.
 
 ## Reproducible preparation and model handoff
 
-The authoritative modeling flow starts from raw H2, normalizes missing markers, removes known zero-guest rows and exact full-row duplicates, then creates grouped train/validation/test splits. Historical cleaned/processed CSVs and the cleaning notebook are not inputs to this flow.
+The authoritative modeling flow starts from raw H2, normalizes missing markers, removes known zero-guest rows and exact full-row duplicates, sets impossible values to missing (Babies > 2, ADR > 1000), drops `ArrivalDateWeekNumber`, adds real dates (`ReservationStatusDate`, `ArrivalDate`), then creates grouped train/validation/test splits. Historical cleaned/processed CSVs and the cleaning notebook are not inputs to this flow. Every cleaning step and the reason for it is explained in `docs/Summarize_Cleaning_data.md`.
+
+`python main.py prepare` saves the official clean dataset (53,274 bookings, before splitting) to `data/cleaned/H2_cleaned.csv` and the splits (31,965 / 10,689 / 10,620 rows) to `data/splits`. Load them with:
+
+```python
+from src.data.prepare import load_clean, load_partition
+df = load_clean()                 # full clean data, e.g. for EDA or describing clusters
+train = load_partition('train')   # for training models
+```
 
 ```bash
 python -m pip install -r requirements-person3-tested.txt
@@ -136,7 +146,20 @@ results = cross_validate(model, X, y, cv=cv, groups=groups,
                          scoring=['accuracy', 'f1', 'roc_auc'])
 ```
 
-For regression use task `regression` and a regressor; for clustering use `clustering` and a clustering estimator (`y` is None). These are usage examples, not completed experiments. Do not prefit preprocessing before cross-validation. Tree models can use `scale=False`. Outputs are sparse; an estimator requiring dense arrays needs a deliberate adapter.
+For regression use task `regression` and a regressor; for clustering use `clustering` and a clustering estimator (`y` is None). Rows with a missing target are dropped by `task_data` for that task only.
+
+Each task owns its preprocessing in its own file; `make_preprocessor(task)` picks the right one:
+
+| File | Owner |
+| :--- | :--- |
+| `src/preprocessing/common.py` | Whole team: `SOURCE_FEATURES`, `task_data`, shared category encoder |
+| `src/regression/preprocessing.py` | Regression sub-team |
+| `src/classification/preprocessing.py` | Classification sub-team |
+| `src/clustering/preprocessing.py` | Clustering sub-team |
+
+Change only your own task's file; agree with the team before changing `common.py`, `cleaning.py` or `build_features.py`.
+
+These are usage examples, not completed experiments. Do not prefit preprocessing before cross-validation. Tree models can use `scale=False`. Outputs are sparse; an estimator requiring dense arrays needs a deliberate adapter.
 
 ## Cancellation classification
 
@@ -152,3 +175,18 @@ The model predicts `IsCanceled` (`1` means canceled) using the existing training
 Metrics and the final-test confusion matrix are saved in `outputs/classification/metrics.json` and `outputs/classification/confusion_matrix.csv`; the fitted pipeline is saved as `outputs/classification/logistic_regression.joblib`.
 
 Metric guide: **accuracy** is the fraction of all predictions correct; **precision** is the fraction of predicted cancellations that were cancellations; **recall** is the fraction of cancellations detected; **F1** balances precision and recall; the **confusion matrix** counts actual versus predicted classes; **ROC-AUC** summarizes ranking across classification thresholds; **PR-AUC** is reported as average precision and emphasizes performance on the cancellation class. Cross-validation reports each fold's score and the mean and standard deviation; final-test metrics estimate performance on unseen bookings.
+
+## Clustering
+
+Prepare the grouped partitions, then run the clustering analysis:
+
+```bash
+python main.py prepare
+python -m src.clustering.model
+```
+
+Three algorithms are compared, each in a baseline and a tuned configuration: K-Means, Agglomerative (on a documented 5,000-row random sample) and Gaussian Mixture. The search covers k = 2..8 plus `init`, `linkage` and `covariance_type`, scored with silhouette and Davies-Bouldin only; no target is used, and a setting is only accepted if every cluster holds at least 2% of bookings. Clusters are fitted on train plus validation; the test partition is not read.
+
+Clustering preprocessing (`src/clustering/preprocessing.py`): LeadTime, Total_Stay_Nights and Total_Guests are log1p-transformed then scaled; yes/no flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking) stay 0/1 so a rare flag cannot dominate the distance; categories under 0.5% of bookings are grouped. Outcomes (IsCanceled, ADR) are only added afterwards to describe the clusters.
+
+Results are saved to `outputs/tables/clustering_*.csv` (all runs, baseline vs tuned, cluster profiles) and plots to `outputs/figures/clustering_*.png` (silhouette vs k, dendrogram, PCA views).

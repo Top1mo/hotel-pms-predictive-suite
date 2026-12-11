@@ -39,14 +39,14 @@
     "davies_bouldin_val": 1.920152426543063,
     "stability_ari": 0.579706603036448,
     "smallest_cluster": 0.09163147192241514,
-    "fit_seconds": 2.1597626209259033
+    "fit_seconds": 3.528395891189575
   },
   "tuned": {
     "config": "tuned",
     "n_clusters": 3,
     "init": "k-means++",
     "n_init": 30,
-    "inertia": 138798.23335614675,
+    "inertia": 138798.23335614678,
     "silhouette_train": 0.14820940193042226,
     "davies_bouldin_train": 2.0187660480313045,
     "calinski_harabasz_train": 5501.920360519065,
@@ -54,7 +54,7 @@
     "davies_bouldin_val": 2.021337453859356,
     "stability_ari": 0.9756205126434006,
     "smallest_cluster": 0.16887220397309557,
-    "fit_seconds": 2.530339241027832
+    "fit_seconds": 4.494976758956909
   },
   "seed": 42
 }

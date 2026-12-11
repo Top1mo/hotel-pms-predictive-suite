@@ -1,0 +1,60 @@
+{
+  "search_space": {
+    "n_clusters": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "init": [
+      "k-means++",
+      "random"
+    ],
+    "n_init": [
+      10,
+      30
+    ]
+  },
+  "selection_rule": {
+    "min_cluster_frac": 0.05,
+    "min_stability_ari": 0.9,
+    "min_k": 3,
+    "then": "max validation silhouette, tie -> min validation Davies-Bouldin"
+  },
+  "baseline": {
+    "config": "baseline",
+    "n_clusters": 8,
+    "init": "k-means++",
+    "n_init": 1,
+    "inertia": 105806.52904476065,
+    "silhouette_train": 0.11899725204744468,
+    "davies_bouldin_train": 1.9277652699805259,
+    "calinski_harabasz_train": 3485.3253881532673,
+    "silhouette_val": 0.11731106189779157,
+    "davies_bouldin_val": 1.920152426543063,
+    "stability_ari": 0.579706603036448,
+    "smallest_cluster": 0.09163147192241514,
+    "fit_seconds": 2.1597626209259033
+  },
+  "tuned": {
+    "config": "tuned",
+    "n_clusters": 3,
+    "init": "k-means++",
+    "n_init": 30,
+    "inertia": 138798.23335614675,
+    "silhouette_train": 0.14820940193042226,
+    "davies_bouldin_train": 2.0187660480313045,
+    "calinski_harabasz_train": 5501.920360519065,
+    "silhouette_val": 0.1495439351577471,
+    "davies_bouldin_val": 2.021337453859356,
+    "stability_ari": 0.9756205126434006,
+    "smallest_cluster": 0.16887220397309557,
+    "fit_seconds": 2.530339241027832
+  },
+  "seed": 42
+}

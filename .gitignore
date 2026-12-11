@@ -24,3 +24,11 @@ data/raw/*.csv
 data/cleaned/*.csv
 data/processed/*.csv
 data/splits/
+
+# Model weights / serialized pipelines (never track in git; excluded from ZIP)
+*.joblib
+*.pkl
+
+# Machine-specific prep/check metadata and local training EDA
+outputs/person3/
+outputs/eda_training/

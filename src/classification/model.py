@@ -50,6 +50,17 @@ def classification_metrics(y_true, y_pred, y_score):
         "confusion_matrix_labels": ["not_canceled", "canceled"],
     }
 
+def top_features(pipeline, n=5):
+    """Return (feature count, the n features the trees relied on most)."""
+    names = (pipeline.named_steps["preprocess"]
+             .named_steps["columns"].get_feature_names_out())
+    scores = pipeline.named_steps["model"].feature_importances_
+    ranked = sorted(zip(names, scores), key=lambda pair: pair[1], reverse=True)
+    return len(names), [
+        {"feature": str(name), "importance": round(float(score), 4)}
+        for name, score in ranked[:n]
+    ]
+
 
 def train_and_evaluate(output_dir=None, n_splits=5):
     """Run grouped CV on train, fit train+validation, and evaluate once on test."""

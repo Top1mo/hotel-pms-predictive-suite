@@ -10,6 +10,8 @@ Protocol (identical for every model so results are comparable):
 - baseline = sklearn defaults; tuned = grid search over the algorithm's SEARCH_SPACE
 - selection rule: smallest cluster >= 5%, stability ARI >= 0.90, k >= 3,
   then best validation silhouette (tie -> lowest validation Davies-Bouldin)
+- shuffle check: the winner must also keep stability >= 0.90 in all 10 random row orders. One lucky
+  row order is not enough; if the best setting fails, the next best one is checked
 - no target is used to choose anything; ADR / IsCanceled only describe clusters afterwards
 - the test split is never read
 """
@@ -42,6 +44,7 @@ SIL_SAMPLE = 10000          # silhouette is slow, use a sample
 # Same selection rule for every model
 MIN_CLUSTER_FRAC = 0.05     # no tiny clusters
 MIN_STABILITY = 0.90        # same groups when refitted on validation
+N_SHUFFLES = 10             # row orders tried by the shuffle check
 MIN_K = 3                 # k=2 is too coarse
 
 
@@ -88,14 +91,34 @@ def passes_rule(runs):
             & (runs["n_clusters"] >= MIN_K) & (runs["n_found"] == runs["n_clusters"]))
 
 
-def select_best(runs):
-    candidates = runs[runs["passes_rule"]]
-    note = "selection rule met"
+def shuffle_check(build, params, Zt, Zv):
+    """In how many of N_SHUFFLES random row orders does the setting keep stability >= MIN_STABILITY?"""
+    passed = 0
+    for seed in range(1, N_SHUFFLES + 1):
+        train_rows = np.random.default_rng(seed).permutation(len(Zt))
+        val_rows = np.random.default_rng(seed).permutation(len(Zv))
+        labels = build(params).fit(Zt[train_rows]).predict(Zv)
+        refit = build(params).fit(Zv[val_rows]).predict(Zv)
+        passed += adjusted_rand_score(labels, refit) >= MIN_STABILITY
+    return int(passed)
+
+
+def select_best(runs, check):
+    """check(row) -> number of shuffles passed. Returns the winning row, a note and the checks made."""
+    by_score = lambda r: r.sort_values(["silhouette_val", "davies_bouldin_val"], ascending=[False, True])
+    candidates = by_score(runs[runs["passes_rule"]])
     if candidates.empty:   # fall back: drop only the stability condition, and say so
-        candidates = runs[(runs["smallest_cluster"] >= MIN_CLUSTER_FRAC) & (runs["n_clusters"] >= MIN_K)]
-        note = "no setting reached stability >= 0.90; best among settings meeting size and k rules"
-    best = candidates.sort_values(["silhouette_val", "davies_bouldin_val"], ascending=[False, True]).iloc[0]
-    return best, note
+        candidates = by_score(runs[(runs["smallest_cluster"] >= MIN_CLUSTER_FRAC) & (runs["n_clusters"] >= MIN_K)])
+        best = candidates.iloc[0]
+        return best, "no setting reached stability >= 0.90; best among settings meeting size and k rules", {best.name: check(best)}
+    checks = {}
+    for i, row in candidates.iterrows():
+        checks[i] = check(row)
+        print(f"  shuffle check: k={int(row['n_clusters'])}, silhouette {row['silhouette_val']:.4f} -> "
+              f"{checks[i]}/{N_SHUFFLES} passed", flush=True)
+        if checks[i] == N_SHUFFLES:
+            return row, "selection rule and shuffle check met", checks
+    return candidates.iloc[0], "selection rule met, but NO setting passed the shuffle check: not reliable", checks
 
 
 def cluster_profiles(both, labels):
@@ -192,23 +215,24 @@ def run_tuned(name, title, search_space, build, extra=None, extra_panel=None, af
     TABLES.mkdir(parents=True, exist_ok=True)
     FIGURES.mkdir(parents=True, exist_ok=True)
     runs.round(4).to_csv(TABLES / f"{name}_search.csv", index=False)
-    return finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
+    return finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt, Zv,
                   extra_panel, after_fit, make_pre)
 
 
-def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
+def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt, Zv,
            extra_panel=None, after_fit=None, make_pre=None):
     """Pick the tuned setting, save the final pipeline, profiles, figures and summary."""
     keys = list(search_space)
-    best, note = select_best(runs)
-    tuned = {"config": "tuned", **best.drop("passes_rule").to_dict()}
+    plain = lambda row: {k: (row[k].item() if hasattr(row[k], "item") else row[k]) for k in keys}
+    best, note, checks = select_best(runs, lambda row: shuffle_check(build, plain(row), Zt, Zv))
+    tuned = {"config": "tuned", **best.drop("passes_rule").to_dict(), "shuffles_passed": checks[best.name]}
     table = pd.DataFrame([baseline, tuned] if baseline else [tuned])
     table.round(4).to_csv(TABLES / f"{name}_baseline_vs_tuned.csv", index=False)
     print("\n" + table.round(4).to_string(index=False))
     print(f"selection: {note}")
 
     # Final pipeline, saved for the app
-    best_params = {k: (best[k].item() if hasattr(best[k], "item") else best[k]) for k in keys}
+    best_params = plain(best)
     make_pre = make_pre or (lambda: make_preprocessor("clustering"))
     final = final_pipeline(make_pre, build(best_params)).fit(Xt)
     ARTIFACTS.mkdir(exist_ok=True)
@@ -258,9 +282,10 @@ def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
     summary = {"algorithm": title,
                "search_space": search_space,
                "selection_rule": {"min_cluster_frac": MIN_CLUSTER_FRAC, "min_stability_ari": MIN_STABILITY,
-                                  "min_k": MIN_K, "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
+                                  "min_k": MIN_K, "shuffles_to_pass": N_SHUFFLES, "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
                                   "result": note},
                "baseline": _plain(baseline) if baseline else None, "tuned": _plain(tuned),
+               "shuffle_checks": [{**plain(runs.loc[i]), "passed": n} for i, n in checks.items()],
                "cancellation_test": cancel_test, "seed": SEED}
     (ARTIFACTS / f"{name}_summary.json").write_text(json.dumps(summary, indent=2, default=str))
     print(f"\nSaved {ARTIFACTS / (name + '.joblib')} and tables/figures under outputs/")

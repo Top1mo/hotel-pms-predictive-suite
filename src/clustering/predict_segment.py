@@ -11,11 +11,11 @@ MODEL = "kmeans"          # which saved clustering model to use
 def segment_names(profile):
     """Give each cluster a name from what stands out in its averages."""
     names = {}
-    families = profile["children"].idxmax()                 # most children
-    names[families] = "Families"
-    rest = profile.drop(index=families)
+    solo = profile["adults"].idxmin()                       # fewest adults
+    names[solo] = "Solo travellers"
+    rest = profile.drop(index=solo)
     last_minute = rest["lead_time"].idxmin()                # books latest
-    names[last_minute] = "Last-minute travellers"
+    names[last_minute] = "Last-minute short stays"
     for c in rest.drop(index=last_minute).index:            # whoever is left books early
         names[c] = "Early planners"
     return names

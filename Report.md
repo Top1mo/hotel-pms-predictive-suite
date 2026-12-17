@@ -71,3 +71,62 @@ Because the split groups bookings by their input values, the Babies fix changed 
 Preprocessing is now one file per task: shared pieces in `src/preprocessing/common.py`, and `src/regression/preprocessing.py`, `src/classification/preprocessing.py`, `src/clustering/preprocessing.py`. `make_preprocessor(task)` works as before, and regression and classification preprocessing are unchanged.
 
 Clustering preprocessing: LeadTime, Total_Stay_Nights and Total_Guests are log1p-transformed then scaled (long right tails); yes/no flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking) stay 0/1 and are not scaled, so a rare flag cannot dominate the distance; previous cancellation/booking counts are turned into flags because they are 97-98% zeros with values up to 21 and 72; categories under 0.5% of bookings are grouped. With these changes no cluster is smaller than 8% of bookings, while the earlier preprocessing created clusters of 0.2%.
+
+
+## K-Means clustering: observations (baseline vs tuned)
+
+Code: `src/clustering/kmeans.py`. Run with `python -m src.clustering.kmeans` (after `python main.py prepare`).
+
+### Setup
+    1. Preprocessing and K-Means are fitted on the training split only (31,965 bookings). Scores are computed on the validation split (10,689 bookings). The test split is not used.
+
+    2. Baseline = scikit-learn defaults: k = 8, init = k-means++, n_init = 1.
+
+    3. Grid search over 36 settings: n_clusters 2 to 10, init (k-means++, random), n_init (10, 30).
+
+    4. Selection rule (unsupervised scores only): every cluster must hold at least 5% of bookings, stability (ARI) must be at least 0.90, and k must be at least 3. Among the settings that pass, the best validation silhouette wins (ties broken by lower Davies-Bouldin). 9 of the 36 settings passed.
+
+    5. Stability = we label the validation bookings with the model trained on train, then fit a new K-Means on validation and label them again. ARI measures how much the two labelings agree (1 = same groups, 0 = no better than chance).
+
+### Results (validation)
+
+| | Baseline | Tuned |
+|---|---|---|
+| Settings | k=8, k-means++, n_init=1 | k=3, k-means++, n_init=30 |
+| Silhouette (higher is better) | 0.117 | 0.150 |
+| Davies-Bouldin (lower is better) | 1.92 | 2.02 |
+| Stability ARI (higher is better) | 0.58 | 0.98 |
+| Smallest cluster | 9% | 17% |
+
+### Observations
+    1. Silhouette is highest at k = 2 (0.199) and drops as k grows. From k = 5 onward it stays around 0.12. All silhouette values are low, so the clusters overlap. This is expected for booking data, because booking types blend into each other instead of forming clearly separate groups.
+
+    2. k = 2 only separates early bookings from last-minute bookings. k = 3 keeps that split and adds a clear family group. It costs about 0.05 silhouette but is just as stable, so we chose k = 3 because it is more useful to describe.
+
+    3. Only k = 2 and k = 3 are stable in every setting (ARI 0.97 or higher). For k = 4 and above, the groups often change when the model is refitted (ARI as low as 0.44), so those clusters are not reliable. The baseline (k = 8, one run) has ARI 0.58.
+
+    4. init and n_init make no difference at k = 3: all four settings give the same silhouette (0.1495). They matter for larger k. For example, at k = 4, random init with n_init = 10 gives ARI 0.44, but with n_init = 30 it gives 0.98. Running K-Means more times gives a more reliable result.
+
+    5. Davies-Bouldin does not agree with silhouette. It is best at k = 10 (1.83), and it got slightly worse from the baseline to the tuned model (1.92 to 2.02). We did not follow Davies-Bouldin, because the settings it prefers (k = 8 to 10) are unstable or have small clusters (k = 10: ARI 0.52, smallest cluster 6%).
+
+    6. The 2D PCA plot (`outputs/figures/kmeans_pca.png`) explains only 43% of the variance (PC1 27%, PC2 16%), so the clusters look more mixed in the plot than they are in the full feature space.
+
+### What the 3 clusters mean (train + validation)
+
+ADR and IsCanceled were NOT used to build the clusters. They are only shown afterwards, to describe the groups.
+
+| Cluster | Share | Lead time (days) | Nights | Adults | Children | Repeat guest | Company | Top room | ADR after (€) | Cancel rate after |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 0: Families | 17% | 89 | 3.5 | 2.5 | 0.70 | 0% | 0% | D | 155 | 36% |
+| 1: Planned leisure | 56% | 105 | 3.7 | 1.9 | 0.02 | 0% | 1% | A | 103 | 35% |
+| 2: Last-minute / business | 27% | 12 | 1.7 | 1.5 | 0.02 | 11% | 17% | A | 100 | 16% |
+
+    7. Lead time is the main thing that splits the bookings: cluster 2 books about 12 days ahead, while clusters 0 and 1 book about 3 months ahead.
+
+    8. Families book bigger rooms (room D) and pay the highest price (about €155 a night). Price was not used for clustering, so this difference comes from the booking details themselves.
+
+    9. Last-minute / business bookings cancel about half as often (16%) as the other two groups (35-36%). Cancellation was not used to build the clusters, so this is a real pattern the clusters found on their own.
+
+    10. Leakage check: the clustering does not use ADR, IsCanceled, ReservationStatus, ReservationStatusDate, AssignedRoomType, BookingChanges, DaysInWaitingList, Country, Agent or Company IDs. `tests/test_kmeans.py` checks this automatically.
+
+    11. Outputs: `outputs/tables/kmeans_search.csv` (all 36 settings), `kmeans_baseline_vs_tuned.csv`, `kmeans_profiles.csv`, `outputs/figures/kmeans_k_selection.png`, `kmeans_pca.png`. The final pipeline is saved to `artifacts/kmeans_pipeline.joblib` for the app (not in Git, regenerate it by running the script).

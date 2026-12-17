@@ -1,0 +1,19 @@
+Model,Features,Split,MAE,MSE,RMSE,R2
+Ridge (Tuned),Original,CV (5-Fold),16.6471,582.5741,24.1354,0.671
+Ridge (Tuned),Original,Validation,16.8939,595.5488,24.4039,0.6598
+Ridge (Tuned),Original,Test,16.2615,529.1104,23.0024,0.6948
+Ridge (Tuned),PCA (95%),CV (5-Fold),20.3392,846.4367,29.0911,0.522
+Ridge (Tuned),PCA (95%),Validation,20.5434,859.5027,29.3173,0.5091
+Ridge (Tuned),PCA (95%),Test,19.8727,790.2171,28.1108,0.5442
+XGBoost (Tuned),Original,CV (5-Fold),11.2954,327.1857,18.0862,0.8152
+XGBoost (Tuned),Original,Validation,11.2924,327.8984,18.108,0.8127
+XGBoost (Tuned),Original,Test,10.8212,276.5225,16.629,0.8405
+XGBoost (Tuned),PCA (95%),CV (5-Fold),14.264,500.2953,22.3631,0.7175
+XGBoost (Tuned),PCA (95%),Validation,14.2532,491.8427,22.1775,0.7191
+XGBoost (Tuned),PCA (95%),Test,13.5772,422.5333,20.5556,0.7563
+Random Forest (Tuned),Original,CV (5-Fold),10.8254,336.8618,18.3509,0.8098
+Random Forest (Tuned),Original,Validation,10.5251,322.4896,17.958,0.8158
+Random Forest (Tuned),Original,Test,9.8733,266.4299,16.3227,0.8463
+Random Forest (Tuned),PCA (95%),CV (5-Fold),14.6435,547.3642,23.3907,0.6909
+Random Forest (Tuned),PCA (95%),Validation,14.3889,530.0945,23.0238,0.6972
+Random Forest (Tuned),PCA (95%),Test,13.4286,448.7826,21.1845,0.7411

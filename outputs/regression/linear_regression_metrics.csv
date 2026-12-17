@@ -1,0 +1,4 @@
+Model,Split,MAE,MSE,RMSE,R2
+Linear Regression,CV (5-Fold),16.6482,582.6069,24.1362,0.671
+Linear Regression,Validation,16.8924,595.6231,24.4054,0.6598
+Linear Regression,Test,16.2694,529.9492,23.0206,0.6943

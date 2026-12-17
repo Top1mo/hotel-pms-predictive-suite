@@ -1,0 +1,7 @@
+Model,Split,alpha,MAE,MSE,RMSE,R2
+Ridge (Baseline),CV (5-Fold),1.0,16.647,582.5789,24.1355,0.671
+Ridge (Baseline),Validation,1.0,16.893,595.5767,24.4044,0.6598
+Ridge (Baseline),Test,1.0,16.2623,529.3334,23.0072,0.6947
+Ridge (Tuned),CV (5-Fold),2.0,16.6471,582.5741,24.1354,0.671
+Ridge (Tuned),Validation,2.0,16.8939,595.5488,24.4039,0.6598
+Ridge (Tuned),Test,2.0,16.2615,529.1104,23.0024,0.6948

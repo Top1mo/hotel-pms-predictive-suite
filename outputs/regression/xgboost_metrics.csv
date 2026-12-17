@@ -1,0 +1,7 @@
+Model,Split,MAE,MSE,RMSE,R2
+XGBoost (Baseline),CV (5-Fold),11.535,339.767,18.4319,0.8081
+XGBoost (Baseline),Validation,11.4719,343.4262,18.5318,0.8038
+XGBoost (Baseline),Test,10.9331,280.8666,16.7591,0.838
+XGBoost (Tuned),CV (5-Fold),11.2954,327.1857,18.0862,0.8152
+XGBoost (Tuned),Validation,11.2924,327.8984,18.108,0.8127
+XGBoost (Tuned),Test,10.8212,276.5225,16.629,0.8405

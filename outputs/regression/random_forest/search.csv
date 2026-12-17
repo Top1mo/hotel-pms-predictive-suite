@@ -1,0 +1,9 @@
+params,mean_cv_rmse,std_cv_rmse,rank_test_score
+"{'model__max_depth': None, 'model__max_features': 0.5, 'model__min_samples_leaf': 1}",18.49461255051463,0.1625270911139806,1
+"{'model__max_depth': None, 'model__max_features': 0.8, 'model__min_samples_leaf': 1}",18.722441797074506,0.18107242239274546,2
+"{'model__max_depth': 16, 'model__max_features': 0.5, 'model__min_samples_leaf': 1}",18.963680475346056,0.16983647097431462,3
+"{'model__max_depth': 16, 'model__max_features': 0.8, 'model__min_samples_leaf': 1}",19.06873195736161,0.15294722011545164,4
+"{'model__max_depth': None, 'model__max_features': 0.5, 'model__min_samples_leaf': 4}",19.09311303991372,0.1968751610779588,5
+"{'model__max_depth': None, 'model__max_features': 0.8, 'model__min_samples_leaf': 4}",19.11416894533268,0.17131103259812394,6
+"{'model__max_depth': 16, 'model__max_features': 0.8, 'model__min_samples_leaf': 4}",19.43615451418338,0.18336653248763984,7
+"{'model__max_depth': 16, 'model__max_features': 0.5, 'model__min_samples_leaf': 4}",19.436739534570343,0.14451812831762412,8

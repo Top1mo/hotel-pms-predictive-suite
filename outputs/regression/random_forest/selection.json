@@ -1,0 +1,28 @@
+{
+  "train_rows": 31965,
+  "validation_rows": 10689,
+  "validation": {
+    "baseline": {
+      "MAE": 10.730970592060656,
+      "RMSE": 18.580121731304533,
+      "R2": 0.8028248123228334
+    },
+    "tuned": {
+      "MAE": 10.525064837546372,
+      "RMSE": 17.957994999210438,
+      "R2": 0.8158079653096943
+    }
+  },
+  "best_cv_rmse": 18.49461255051463,
+  "best_cv_params": {
+    "model__max_depth": null,
+    "model__max_features": 0.5,
+    "model__min_samples_leaf": 1
+  },
+  "selected": "tuned",
+  "selected_params": {
+    "model__max_depth": null,
+    "model__max_features": 0.5,
+    "model__min_samples_leaf": 1
+  }
+}

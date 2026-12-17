@@ -2,27 +2,25 @@
   "algorithm": "K-Means",
   "params": {
     "n_clusters": 8,
-    "algorithm": "lloyd",
-    "max_iter": 300,
-    "tol": 0.0001
+    "init": "k-means++",
+    "n_init": 1
   },
   "baseline": {
     "config": "baseline",
     "n_clusters": 8,
-    "algorithm": "lloyd",
-    "max_iter": 300,
-    "tol": 0.0001,
-    "silhouette_train": 0.11904754592269846,
-    "davies_bouldin_train": 1.927678884213989,
-    "calinski_harabasz_train": 3485.3893419351575,
-    "silhouette_val": 0.1173719686851088,
-    "davies_bouldin_val": 1.9192451461541857,
-    "stability_ari": 0.5432753756986969,
-    "smallest_cluster": 0.09206945096198968,
+    "init": "k-means++",
+    "n_init": 1,
+    "silhouette_train": 0.2671341266949091,
+    "davies_bouldin_train": 1.138397369503743,
+    "calinski_harabasz_train": 10012.998384682112,
+    "silhouette_val": 0.26225762716834355,
+    "davies_bouldin_val": 1.1452487299121574,
+    "stability_ari": 0.609502620008571,
+    "smallest_cluster": 0.05114969497888315,
     "n_found": 8,
-    "fit_seconds": 0.9723074436187744,
-    "inertia": 105805.70139546768,
-    "iterations": 39
+    "fit_seconds": 0.10967278480529785,
+    "inertia": 33253.21454993095,
+    "iterations": 29
   },
   "seed": 42
 }

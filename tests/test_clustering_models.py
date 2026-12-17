@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 
 from src.clustering import (agglomerative_baseline, agglomerative_tuned, experiment, gmm_baseline, gmm_tuned,
-                            kmeans_baseline, kmeans_tuned)
+                            kmeans_baseline, kmeans_tuned, preprocessing)
 
 PAIRS = [(kmeans_baseline, kmeans_tuned), (gmm_baseline, gmm_tuned), (agglomerative_baseline, agglomerative_tuned)]
 
@@ -60,3 +60,10 @@ def test_cancellation_test_detects_a_difference():
     labels = np.array([0] * 50 + [1] * 50)
     result = experiment.cancellation_test(both, labels)
     assert result["significant"] and result["cancel_rate_per_cluster"] == {"0": 1.0, "1": 0.0}
+
+
+def test_no_outcome_or_lifecycle_features():
+    leaky = {"IsCanceled", "ADR", "ReservationStatus", "ReservationStatusDate", "AssignedRoomType",
+             "BookingChanges", "DaysInWaitingList", "Country", "Agent", "Company"}
+    used = set(preprocessing.CLUSTER_NUMERIC + preprocessing.CLUSTER_FLAGS + preprocessing.CLUSTER_CATEGORICAL)
+    assert not used & leaky

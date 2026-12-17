@@ -8,13 +8,12 @@ from src.clustering.experiment import SEED, run_baseline
 
 NAME = "kmeans"        # prefix of every output file
 
-# Baseline: sklearn defaults (n_clusters=8, lloyd, max_iter=300, tol=1e-4)
-BASELINE = {"n_clusters": 8, "algorithm": "lloyd", "max_iter": 300, "tol": 1e-4}
+# Baseline: sklearn defaults (n_clusters=8, k-means++, one start)
+BASELINE = {"n_clusters": 8, "init": "k-means++", "n_init": 1}
 
 
 def build(p):
-    return KMeans(n_clusters=int(p["n_clusters"]), algorithm=p["algorithm"], max_iter=int(p["max_iter"]),
-                  tol=float(p["tol"]), n_init=10, random_state=SEED)
+    return KMeans(n_clusters=int(p["n_clusters"]), init=p["init"], n_init=int(p["n_init"]), random_state=SEED)
 
 
 def inertia(model, Zt):

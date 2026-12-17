@@ -1,7 +1,7 @@
 model,file,config,k,settings,silhouette_val,davies_bouldin_val,stability_ari,smallest_cluster,fit_seconds
-Agglomerative,agglomerative,baseline,2,linkage_metric=ward/euclidean,0.2007,2.0018,0.6088,0.3095,1.4605
-Agglomerative,agglomerative,tuned,3,linkage_metric=ward/euclidean+graph10,0.1731,1.9782,0.7609,0.1876,4.9348
-Gaussian Mixture,gmm,baseline,8,"covariance_type=full, init_params=kmeans",0.0796,3.1623,0.6033,0.0294,4.5253
-Gaussian Mixture,gmm,tuned,3,"covariance_type=spherical, init_params=k-means++",0.1672,2.0749,0.9682,0.1889,0.2993
-K-Means,kmeans,baseline,8,"algorithm=lloyd, max_iter=300, tol=0.0001",0.1174,1.9192,0.5433,0.0921,0.9723
-K-Means,kmeans,tuned,3,"algorithm=lloyd, max_iter=50, tol=0.0001",0.1495,2.0218,0.9766,0.1689,0.3762
+Agglomerative,agglomerative,baseline,2,linkage_metric=ward/euclidean,0.315,1.3687,0.7323,0.361,0.5621
+Agglomerative,agglomerative,tuned,7,linkage_metric=ward/euclidean+graph10,0.2812,1.1087,0.9169,0.0809,4.5437
+Gaussian Mixture,gmm,baseline,8,"covariance_type=full, init_params=kmeans, n_init=1",0.0354,5.0127,0.6303,0.0322,2.82
+Gaussian Mixture,gmm,tuned,10,"covariance_type=spherical, init_params=kmeans, n_init=10",0.2285,1.4824,0.9497,0.0675,4.7058
+K-Means,kmeans,baseline,8,"init=k-means++, n_init=1",0.2623,1.1452,0.6095,0.0511,0.1097
+K-Means,kmeans,tuned,3,"init=k-means++, n_init=30",0.3012,1.3314,0.9894,0.1829,2.9491

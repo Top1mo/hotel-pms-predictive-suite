@@ -1,0 +1,81 @@
+{
+  "algorithm": "Gaussian Mixture",
+  "search_space": {
+    "n_clusters": [
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10
+    ],
+    "covariance_type": [
+      "full",
+      "tied",
+      "diag",
+      "spherical"
+    ],
+    "init_params": [
+      "kmeans",
+      "k-means++"
+    ]
+  },
+  "selection_rule": {
+    "min_cluster_frac": 0.05,
+    "min_stability_ari": 0.9,
+    "min_k": 3,
+    "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
+    "result": "selection rule met"
+  },
+  "baseline": {
+    "config": "baseline",
+    "n_clusters": 8,
+    "covariance_type": "full",
+    "init_params": "kmeans",
+    "silhouette_train": 0.07889967012315083,
+    "davies_bouldin_train": 3.0825532162629923,
+    "calinski_harabasz_train": 1450.2104517631246,
+    "silhouette_val": 0.07964320337130601,
+    "davies_bouldin_val": 3.1622515026861766,
+    "stability_ari": 0.603284528215423,
+    "smallest_cluster": 0.029375879868606288,
+    "n_found": 8,
+    "fit_seconds": 4.486823081970215,
+    "bic": -4235613.128173669,
+    "aic": -4273180.072764241,
+    "converged": true
+  },
+  "tuned": {
+    "config": "tuned",
+    "n_clusters": 3,
+    "covariance_type": "spherical",
+    "init_params": "k-means++",
+    "silhouette_train": 0.1633069504101813,
+    "davies_bouldin_train": 2.0930853746884823,
+    "calinski_harabasz_train": 5324.62559144277,
+    "silhouette_val": 0.1671839784332561,
+    "davies_bouldin_val": 2.0748655266655405,
+    "stability_ari": 0.9682077049986952,
+    "smallest_cluster": 0.18892538714218676,
+    "n_found": 3,
+    "fit_seconds": 0.3164997100830078,
+    "bic": 917482.8292206074,
+    "aic": 916637.2171404541,
+    "converged": true
+  },
+  "cancellation_test": {
+    "chi2": 1042.2880953610204,
+    "dof": 2,
+    "chi2_p_value": 4.677521750294841e-227,
+    "significant": true,
+    "cancel_rate_per_cluster": {
+      "0": 0.2192,
+      "1": 0.3652,
+      "2": 0.2221
+    }
+  },
+  "seed": 42
+}

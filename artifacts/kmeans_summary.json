@@ -1,4 +1,5 @@
 {
+  "algorithm": "K-Means",
   "search_space": {
     "n_clusters": [
       2,
@@ -11,50 +12,72 @@
       9,
       10
     ],
-    "init": [
-      "k-means++",
-      "random"
+    "algorithm": [
+      "lloyd",
+      "elkan"
     ],
-    "n_init": [
-      10,
-      30
+    "max_iter": [
+      50,
+      300
+    ],
+    "tol": [
+      0.0001,
+      0.01
     ]
   },
   "selection_rule": {
     "min_cluster_frac": 0.05,
     "min_stability_ari": 0.9,
     "min_k": 3,
-    "then": "max validation silhouette, tie -> min validation Davies-Bouldin"
+    "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
+    "result": "selection rule met"
   },
   "baseline": {
     "config": "baseline",
     "n_clusters": 8,
-    "init": "k-means++",
-    "n_init": 1,
-    "inertia": 105806.52904476065,
-    "silhouette_train": 0.11899725204744468,
-    "davies_bouldin_train": 1.9277652699805259,
-    "calinski_harabasz_train": 3485.3253881532673,
-    "silhouette_val": 0.11731106189779157,
-    "davies_bouldin_val": 1.920152426543063,
-    "stability_ari": 0.579706603036448,
-    "smallest_cluster": 0.09163147192241514,
-    "fit_seconds": 3.528395891189575
+    "algorithm": "lloyd",
+    "max_iter": 300,
+    "tol": 0.0001,
+    "silhouette_train": 0.11904754592269846,
+    "davies_bouldin_train": 1.927678884213989,
+    "calinski_harabasz_train": 3485.3893419351575,
+    "silhouette_val": 0.1173719686851088,
+    "davies_bouldin_val": 1.9192451461541857,
+    "stability_ari": 0.5432753756986969,
+    "smallest_cluster": 0.09206945096198968,
+    "n_found": 8,
+    "fit_seconds": 1.0792996883392334,
+    "inertia": 105805.70139546768,
+    "iterations": 39
   },
   "tuned": {
     "config": "tuned",
     "n_clusters": 3,
-    "init": "k-means++",
-    "n_init": 30,
-    "inertia": 138798.23335614678,
-    "silhouette_train": 0.14820940193042226,
-    "davies_bouldin_train": 2.0187660480313045,
-    "calinski_harabasz_train": 5501.920360519065,
-    "silhouette_val": 0.1495439351577471,
-    "davies_bouldin_val": 2.021337453859356,
-    "stability_ari": 0.9756205126434006,
+    "algorithm": "lloyd",
+    "max_iter": 50,
+    "tol": 0.0001,
+    "silhouette_train": 0.14819808044879457,
+    "davies_bouldin_train": 2.019004548260988,
+    "calinski_harabasz_train": 5502.064501756657,
+    "silhouette_val": 0.14949628142895308,
+    "davies_bouldin_val": 2.0217981484066083,
+    "stability_ari": 0.9765648268464293,
     "smallest_cluster": 0.16887220397309557,
-    "fit_seconds": 4.494976758956909
+    "n_found": 3,
+    "fit_seconds": 0.3792417049407959,
+    "inertia": 138797.31648758886,
+    "iterations": 34
+  },
+  "cancellation_test": {
+    "chi2": 1434.2015388642992,
+    "dof": 2,
+    "chi2_p_value": 0.0,
+    "significant": true,
+    "cancel_rate_per_cluster": {
+      "0": 0.35,
+      "1": 0.3595,
+      "2": 0.1624
+    }
   },
   "seed": 42
 }

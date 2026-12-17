@@ -1,0 +1,235 @@
+"""Shared clustering experiment: one protocol, reused by every algorithm file.
+
+Protocol (identical for every model so results are comparable):
+- preprocessing fitted on the TRAIN split only; models fitted on train, scored on VALIDATION
+- baseline = sklearn defaults; tuned = grid search over the algorithm's SEARCH_SPACE
+- selection rule: smallest cluster >= 5%, stability ARI >= 0.90, k >= 3,
+  then best validation silhouette (tie -> lowest validation Davies-Bouldin)
+- no target is used to choose anything; ADR / IsCanceled only describe clusters afterwards
+- the test split is never read
+"""
+import itertools
+import json
+import time
+from pathlib import Path
+
+import joblib
+import matplotlib
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt
+import numpy as np
+import pandas as pd
+from scipy.stats import chi2_contingency
+from sklearn.decomposition import PCA
+from sklearn.metrics import (adjusted_rand_score, calinski_harabasz_score,
+                             davies_bouldin_score, silhouette_score)
+from sklearn.pipeline import Pipeline
+from sklearn.preprocessing import FunctionTransformer
+
+from src.data.loader import CATEGORICAL_COLUMNS
+from src.preprocessing.pipelines import make_preprocessor, task_data
+
+ROOT = Path(__file__).resolve().parents[2]
+TABLES, FIGURES, ARTIFACTS = (ROOT / "outputs" / "tables", ROOT / "outputs" / "figures", ROOT / "artifacts")
+SEED = 42
+SIL_SAMPLE = 10000          # silhouette is slow, use a sample
+
+# Same selection rule for every model
+MIN_CLUSTER_FRAC = 0.05     # no tiny clusters
+MIN_STABILITY = 0.90        # same groups when refitted on validation
+MIN_K = 3                 # k=2 is too coarse
+
+
+def dense(z):
+    return z.toarray() if hasattr(z, "toarray") else np.asarray(z)
+
+
+def load_splits():
+    read = lambda n: pd.read_csv(ROOT / "data" / "splits" / f"{n}.csv", index_col="row_id",
+                                 dtype={c: "string" for c in CATEGORICAL_COLUMNS})
+    return read("train"), read("validation")
+
+
+def scores(model, Zt, Zv, refit_labels_val):
+    """Unsupervised scores for one fitted model (must have predict)."""
+    lt, lv = model.predict(Zt), model.predict(Zv)
+    k = int(lt.max()) + 1
+    return {
+        "silhouette_train": silhouette_score(Zt, lt, sample_size=SIL_SAMPLE, random_state=SEED),
+        "davies_bouldin_train": davies_bouldin_score(Zt, lt),
+        "calinski_harabasz_train": calinski_harabasz_score(Zt, lt),
+        "silhouette_val": silhouette_score(Zv, lv, sample_size=SIL_SAMPLE, random_state=SEED),
+        "davies_bouldin_val": davies_bouldin_score(Zv, lv),
+        "stability_ari": adjusted_rand_score(lv, refit_labels_val),
+        "smallest_cluster": np.bincount(lt, minlength=k).min() / len(lt),
+        "n_found": len(np.unique(lt)),
+    }
+
+
+def evaluate(build, params, Zt, Zv, extra=None):
+    """Fit on train, score on validation, refit on validation for stability."""
+    t = time.time()
+    model = build(params).fit(Zt)
+    fit_seconds = time.time() - t
+    refit_val = build(params).fit(Zv).predict(Zv)
+    row = {**params, **scores(model, Zt, Zv, refit_val), "fit_seconds": fit_seconds}
+    if extra:
+        row.update(extra(model, Zt))
+    return row
+
+
+def passes_rule(runs):
+    return ((runs["smallest_cluster"] >= MIN_CLUSTER_FRAC) & (runs["stability_ari"] >= MIN_STABILITY)
+            & (runs["n_clusters"] >= MIN_K) & (runs["n_found"] == runs["n_clusters"]))
+
+
+def select_best(runs):
+    candidates = runs[runs["passes_rule"]]
+    note = "selection rule met"
+    if candidates.empty:   # fall back: drop only the stability condition, and say so
+        candidates = runs[(runs["smallest_cluster"] >= MIN_CLUSTER_FRAC) & (runs["n_clusters"] >= MIN_K)]
+        note = "no setting reached stability >= 0.90; best among settings meeting size and k rules"
+    best = candidates.sort_values(["silhouette_val", "davies_bouldin_val"], ascending=[False, True]).iloc[0]
+    return best, note
+
+
+def cluster_profiles(both, labels):
+    """ADR / IsCanceled only used here, after clustering."""
+    nights = both["StaysInWeekendNights"] + both["StaysInWeekNights"]
+    profile = both.assign(cluster=labels, nights=nights).groupby("cluster").agg(
+        size=("LeadTime", "size"),
+        lead_time=("LeadTime", "mean"),
+        nights=("nights", "mean"),
+        adults=("Adults", "mean"),
+        children=("Children", "mean"),
+        repeated_guest=("IsRepeatedGuest", "mean"),
+        has_company=("Company", lambda s: s.notna().mean()),
+        top_month=("ArrivalDateMonth", lambda s: s.mode().iat[0]),
+        top_segment=("MarketSegment", lambda s: s.mode().iat[0]),
+        top_room=("ReservedRoomType", lambda s: s.mode().iat[0]),
+        adr_after=("ADR", "mean"),
+        cancel_rate_after=("IsCanceled", "mean"),
+    )
+    profile.insert(1, "share", profile["size"] / profile["size"].sum())
+    return profile
+
+
+def cancellation_test(both, labels):
+    """Chi-square test: does the cancellation rate depend on the cluster? (used only after clustering)"""
+    table = pd.crosstab(labels, both["IsCanceled"].to_numpy())
+    chi2, p, dof, _ = chi2_contingency(table)
+    rates = pd.Series(both["IsCanceled"].to_numpy()).groupby(labels).mean()
+    return {"chi2": float(chi2), "dof": int(dof), "chi2_p_value": float(p), "significant": bool(p < 0.05),
+            "cancel_rate_per_cluster": {str(k): round(float(v), 4) for k, v in rates.items()}}
+
+
+def _plain(d):
+    return {k: (v.item() if hasattr(v, "item") else v) for k, v in d.items()}
+
+
+def run_experiment(name, title, search_space, build, baseline_params, extra=None,
+                   extra_panel=None, after_fit=None, make_pre=None):
+    """Run baseline + grid search for one algorithm and save every output.
+
+    name:            file prefix, e.g. "gmm"
+    build(params):   returns an unfitted estimator with fit/predict
+    extra_panel:     (column, title) shown in the k-selection figure, e.g. ("bic", "BIC")
+    after_fit:       optional callback(final_pipeline, Zt) for extra figures
+    make_pre:        optional function returning a different preprocessor (default: the
+                     normal clustering preprocessing from src/clustering/preprocessing.py)
+    """
+    make_pre = make_pre or (lambda: make_preprocessor("clustering"))
+    train, val = load_splits()
+    Xt, Xv = task_data(train, "clustering")[0], task_data(val, "clustering")[0]
+    pre = make_pre().fit(Xt)                                      # fit on train only
+    Zt, Zv = dense(pre.transform(Xt)), dense(pre.transform(Xv))
+    print(f"{title}: train={Zt.shape}  validation={Zv.shape}")
+
+    baseline = {"config": "baseline", **evaluate(build, baseline_params, Zt, Zv, extra)}
+
+    runs = []
+    keys = list(search_space)
+    for values in itertools.product(*search_space.values()):
+        runs.append(evaluate(build, dict(zip(keys, values)), Zt, Zv, extra))
+        if len(runs) % 10 == 0:
+            print(f"  {len(runs)} settings done")
+    runs = pd.DataFrame(runs)
+    runs["passes_rule"] = passes_rule(runs)
+    TABLES.mkdir(parents=True, exist_ok=True)
+    FIGURES.mkdir(parents=True, exist_ok=True)
+    runs.round(4).to_csv(TABLES / f"{name}_search.csv", index=False)
+    return finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
+                  extra_panel, after_fit, make_pre)
+
+
+def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
+           extra_panel=None, after_fit=None, make_pre=None):
+    """Pick the tuned setting, save the final pipeline, profiles, figures and summary."""
+    keys = list(search_space)
+    best, note = select_best(runs)
+    tuned = {"config": "tuned", **best.drop("passes_rule").to_dict()}
+    table = pd.DataFrame([baseline, tuned])
+    table.round(4).to_csv(TABLES / f"{name}_baseline_vs_tuned.csv", index=False)
+    print("\n" + table.round(4).to_string(index=False))
+    print(f"selection: {note}")
+
+    # Final pipeline, saved for the app
+    best_params = {k: (best[k].item() if hasattr(best[k], "item") else best[k]) for k in keys}
+    make_pre = make_pre or (lambda: make_preprocessor("clustering"))
+    final = Pipeline([("preprocess", make_pre()),
+                      ("dense", FunctionTransformer(dense)),        # GMM needs a normal (dense) table
+                      ("model", build(best_params))]).fit(Xt)
+    ARTIFACTS.mkdir(exist_ok=True)
+    joblib.dump(final, ARTIFACTS / f"{name}.joblib")
+
+    both = pd.concat([train, val])
+    labels = final.predict(task_data(both, "clustering")[0])
+    profile = cluster_profiles(both, labels)
+    profile.round(2).to_csv(TABLES / f"{name}_profiles.csv")
+    print("\nTuned cluster profiles:\n" + profile.round(2).to_string())
+    cancel_test = cancellation_test(both, labels)
+    print(f"\nDoes cancellation differ between clusters? chi-square p-value = {cancel_test['chi2_p_value']:.2e} "
+          f"({'yes' if cancel_test['significant'] else 'no evidence'})")
+
+    # k-selection figure: best setting per k
+    best_per_k = (runs.sort_values("silhouette_val", ascending=False)
+                  .groupby("n_clusters").head(1).sort_values("n_clusters"))
+    panels = [("silhouette_val", "Silhouette on validation (higher better)"),
+              ("davies_bouldin_val", "Davies-Bouldin on validation (lower better)"),
+              ("stability_ari", "Stability ARI (higher better)")]
+    if extra_panel:
+        panels.insert(0, extra_panel)
+    fig, ax = plt.subplots(1, len(panels), figsize=(4 * len(panels), 3.6))
+    for a, (col, panel_title) in zip(ax, panels):
+        a.plot(best_per_k["n_clusters"], best_per_k[col], marker="o")
+        a.axvline(best["n_clusters"], color="red", ls="--", lw=1)
+        a.set_title(panel_title, fontsize=9); a.set_xlabel("k")
+    ax[-1].axhline(MIN_STABILITY, color="grey", ls=":", lw=1)
+    fig.suptitle(title, fontsize=10)
+    fig.tight_layout(); fig.savefig(FIGURES / f"{name}_k_selection.png", dpi=150); plt.close(fig)
+
+    # PCA view of the tuned clusters
+    Zall = dense(final.named_steps["preprocess"].transform(task_data(both, "clustering")[0]))
+    pca = PCA(n_components=2, random_state=SEED).fit(Zt)
+    P = pca.transform(Zall)
+    fig, a = plt.subplots(figsize=(6, 5))
+    sc = a.scatter(P[:, 0], P[:, 1], c=labels, s=2, cmap="tab10", alpha=0.5)
+    a.legend(*sc.legend_elements(), title="cluster", fontsize=7)
+    a.set_xlabel("PC1"); a.set_ylabel("PC2")
+    a.set_title(f"Tuned {title} (k={int(best['n_clusters'])}) in PCA space "
+                f"({pca.explained_variance_ratio_.sum():.0%} of variance)", fontsize=9)
+    fig.tight_layout(); fig.savefig(FIGURES / f"{name}_pca.png", dpi=150); plt.close(fig)
+
+    if after_fit:
+        after_fit(final, Zt, best_params)
+
+    summary = {"algorithm": title,
+               "search_space": search_space,
+               "selection_rule": {"min_cluster_frac": MIN_CLUSTER_FRAC, "min_stability_ari": MIN_STABILITY,
+                                  "min_k": MIN_K, "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
+                                  "result": note},
+               "baseline": _plain(baseline), "tuned": _plain(tuned),
+               "cancellation_test": cancel_test, "seed": SEED}
+    (ARTIFACTS / f"{name}_summary.json").write_text(json.dumps(summary, indent=2, default=str))
+    print(f"\nSaved {ARTIFACTS / (name + '.joblib')} and tables/figures under outputs/")
+    return table

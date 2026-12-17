@@ -1,0 +1,4 @@
+cluster,size,share,lead_time,nights,adults,children,repeated_guest,has_company,top_month,top_segment,top_room,adr_after,cancel_rate_after
+0,7211,0.17,89.06,3.46,2.49,0.7,0.0,0.0,August,Online TA,D,154.66,0.36
+1,24023,0.56,105.37,3.74,1.86,0.02,0.0,0.01,August,Online TA,A,103.42,0.35
+2,11420,0.27,12.22,1.68,1.54,0.02,0.11,0.17,September,Online TA,A,99.94,0.16

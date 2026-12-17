@@ -3,8 +3,7 @@ __pycache__/
 .pytest_cache/
 .venv/
 venv/
-data/raw/*.csv
-data/processed/*
+!data/cleaned/.gitkeep
 artifacts/*.pkl
 artifacts/*.joblib
 !data/raw/.gitkeep
@@ -15,3 +14,21 @@ artifacts/*.joblib
 .ipynb_checkpoints/
 .vscode/
 .idea/
+
+# Generated preparation and training-only EDA outputs
+data/splits/
+outputs/eda_training/
+
+# Ignore dataset CSV files
+data/raw/*.csv
+data/cleaned/*.csv
+data/processed/*.csv
+data/splits/
+
+# Model weights / serialized pipelines (never track in git; excluded from ZIP)
+*.joblib
+*.pkl
+
+# Machine-specific prep/check metadata and local training EDA
+outputs/person3/
+outputs/eda_training/

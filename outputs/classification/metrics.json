@@ -1,0 +1,124 @@
+{
+  "task": "hotel booking cancellation prediction",
+  "positive_class": {
+    "label": 1,
+    "meaning": "canceled"
+  },
+  "decision_threshold": 0.5,
+  "cross_validation": {
+    "strategy": "5-fold GroupKFold on training partition",
+    "n_splits": 5,
+    "training_rows": 31965,
+    "training_groups": 30123,
+    "metrics": {
+      "accuracy": {
+        "fold_scores": [
+          0.7367433129985922,
+          0.7278273111215392,
+          0.7273580478648521,
+          0.7273580478648521,
+          0.7309557328327858
+        ],
+        "mean": 0.7300484905365243,
+        "std": 0.004032813469384527
+      },
+      "precision": {
+        "fold_scores": [
+          0.5841161400512382,
+          0.5827098919368247,
+          0.5909090909090909,
+          0.6078098471986417,
+          0.5864978902953587
+        ],
+        "mean": 0.5904085720782308,
+        "std": 0.010212892632075017
+      },
+      "recall": {
+        "fold_scores": [
+          0.3638297872340426,
+          0.36152656008251677,
+          0.36423841059602646,
+          0.3585378067100651,
+          0.36103896103896105
+        ],
+        "mean": 0.3618343051323224,
+        "std": 0.0023106196673926558
+      },
+      "f1": {
+        "fold_scores": [
+          0.44837758112094395,
+          0.44621260343730107,
+          0.45067759218405296,
+          0.4510236220472441,
+          0.44694533762057875
+        ],
+        "mean": 0.44864734728202416,
+        "std": 0.002160217835125053
+      },
+      "roc_auc": {
+        "fold_scores": [
+          0.7791485943680431,
+          0.7825167959541962,
+          0.7683311695256143,
+          0.7877092025663609,
+          0.7786693253031659
+        ],
+        "mean": 0.7792750175434762,
+        "std": 0.007102732917894724
+      },
+      "pr_auc": {
+        "fold_scores": [
+          0.5621848486534698,
+          0.5685838270148309,
+          0.5556110932105964,
+          0.5847396526978814,
+          0.5694196228752203
+        ],
+        "mean": 0.5681078088903997,
+        "std": 0.01083760857352902
+      }
+    }
+  },
+  "final_fit": {
+    "rows": 42654,
+    "partitions": [
+      "train",
+      "validation"
+    ],
+    "estimator": "LogisticRegression",
+    "max_iter": 1000
+  },
+  "final_test": {
+    "rows": 10620,
+    "metrics": {
+      "accuracy": 0.7344632768361582,
+      "precision": 0.5896671634376552,
+      "recall": 0.3731530965105313,
+      "f1": 0.4570658452060069,
+      "roc_auc": 0.7813950192150692,
+      "pr_auc": 0.5690522047957911,
+      "confusion_matrix": [
+        [
+          6613,
+          826
+        ],
+        [
+          1994,
+          1187
+        ]
+      ],
+      "confusion_matrix_labels": [
+        "not_canceled",
+        "canceled"
+      ]
+    }
+  },
+  "metric_notes": {
+    "precision": "Of bookings predicted canceled, the fraction actually canceled.",
+    "recall": "Of bookings actually canceled, the fraction detected.",
+    "f1": "Harmonic mean of precision and recall at the 0.5 decision threshold.",
+    "roc_auc": "Threshold-independent area under the ROC curve.",
+    "pr_auc": "Average precision, the area-under-precision-recall summary; useful when classes are imbalanced.",
+    "confusion_matrix": "Rows are actual [not_canceled, canceled]; columns are predicted [not_canceled, canceled]."
+  }
+}

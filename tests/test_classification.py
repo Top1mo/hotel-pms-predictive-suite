@@ -1,6 +1,6 @@
 import pytest
 
-from src.classification.model import classification_metrics
+from src.classification.logistic_regression import classification_metrics
 
 
 def test_classification_metrics_report_binary_metrics_and_confusion_matrix():

@@ -1,7 +1,7 @@
 """Clustering: KMeans, Agglomerative, GMM, each baseline vs tuned.
 
 Run from the project root (hotel-pms-predictive-suite):
-    python -m src.clustering.model
+    python -m src.clustering.compare
 
 Outputs:
     outputs/tables/clustering_all_runs.csv         every setting tried

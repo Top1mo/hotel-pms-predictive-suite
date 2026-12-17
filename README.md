@@ -6,14 +6,14 @@ Guide for the team to get the repo running and start contributing.
 
 Fill in your details here so contributions can be tracked:
 
-| Name                 | Student ID     | GitHub            |
-| :------------------- | :------------- | :---------------- |
-| Mostafa              | 24p0353        | @Top1mo           |
-| Abdelrahman Emad     | `<STUDENT_ID>` | @Abdelrahman125   |
-| Mahmoud El-Assy      | 24p0333        | `<GITHUB_HANDLE>` |
-| Mohammed Shaaban     | 25p0400        | @mohammed1007     |
-| Omar Mahmoud         | `<STUDENT_ID>` | @OmarMahmoud1810  |
-| AbdelRahman Elmeligy | `<STUDENT_ID>` | @elmeligy32       |
+| Name                 | Student ID | GitHub            |
+| :------------------- | :--------- | :---------------- |
+| Mostafa              | 24p0353    | @Top1mo           |
+| Abdelrahman Emad     | 24p0026    | @Abdelrahman125   |
+| Mahmoud El-Assy      | 24p0333    | `<GITHUB_HANDLE>` |
+| Mohammed Shaaban     | 25p0400    | @mohammed1007     |
+| Omar Mahmoud         | 24p0025    | @OmarMahmoud1810  |
+| AbdelRahman Elmeligy | 24p0057    | @elmeligy32       |
 
 ## Quick Setup
 
@@ -167,12 +167,12 @@ Prepare the grouped partitions, then train and evaluate the logistic-regression 
 
 ```bash
 python main.py prepare
-python -m src.classification.train
+python -m src.classification.logistic_regression
 ```
 
 The model predicts `IsCanceled` (`1` means canceled) using the existing training-only preprocessing pipeline. Five-fold `GroupKFold` cross-validation is reported on the training partition. The final model is fitted on train plus validation, then evaluated once on the held-out test partition. The test set is not used for preprocessing, cross-validation, or model selection.
 
-Metrics and the final-test confusion matrix are saved in `outputs/classification/metrics.json` and `outputs/classification/confusion_matrix.csv`; the fitted pipeline is saved locally (and ignored by Git via `*.joblib`).
+Metrics and the final-test confusion matrix are saved in `outputs/classification/logistic_regression_metrics.json` and `outputs/classification/logistic_regression_confusion_matrix.csv`; the fitted pipeline is saved locally at `artifacts/logistic_regression.joblib` (and ignored by Git via `*.joblib`).
 
 Metric guide: **accuracy** is the fraction of all predictions correct; **precision** is the fraction of predicted cancellations that were cancellations; **recall** is the fraction of cancellations detected; **F1** balances precision and recall; the **confusion matrix** counts actual versus predicted classes; **ROC-AUC** summarizes ranking across classification thresholds; **PR-AUC** is reported as average precision and emphasizes performance on the cancellation class. Cross-validation reports each fold's score and the mean and standard deviation; final-test metrics estimate performance on unseen bookings.
 
@@ -182,7 +182,7 @@ Prepare the grouped partitions, then run the clustering analysis:
 
 ```bash
 python main.py prepare
-python -m src.clustering.model
+python -m src.clustering.compare
 ```
 
 Three algorithms are compared, each in a baseline and a tuned configuration: K-Means, Agglomerative (on a documented 5,000-row random sample) and Gaussian Mixture. The search covers k = 2..8 plus `init`, `linkage` and `covariance_type`, scored with silhouette and Davies-Bouldin only; no target is used, and a setting is only accepted if every cluster holds at least 2% of bookings. Clusters are fitted on train plus validation; the test partition is not read.
@@ -194,6 +194,6 @@ Results are saved to `outputs/tables/clustering_*.csv` (all runs, baseline vs tu
 ## Tuned K-Means & Regression
 
 ```bash
-python -m src.clustering.kmeans    # saves tuned pipeline to artifacts/kmeans_pipeline.joblib
+python -m src.clustering.kmeans    # saves tuned pipeline to artifacts/kmeans.joblib
 python -m src.regression.ridge     # Ridge baseline vs tuned skeleton (ADR, nights > 0)
 ```

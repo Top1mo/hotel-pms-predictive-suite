@@ -102,7 +102,7 @@ def run():
                       ("model", KMeans(n_clusters=int(best["n_clusters"]), init=best["init"],
                                        n_init=int(best["n_init"]), random_state=SEED))]).fit(Xt)
     ARTIFACTS.mkdir(exist_ok=True)
-    joblib.dump(final, ARTIFACTS / "kmeans_pipeline.joblib")
+    joblib.dump(final, ARTIFACTS / "kmeans.joblib")
 
     # Cluster profiles (ADR / IsCanceled only used here, after clustering)
     both = pd.concat([train, val])
@@ -156,7 +156,7 @@ def run():
                "tuned": {k: (v.item() if hasattr(v, "item") else v) for k, v in tuned.items()},
                "seed": SEED}
     (ARTIFACTS / "kmeans_summary.json").write_text(json.dumps(summary, indent=2, default=str))
-    print(f"\nSaved {ARTIFACTS / 'kmeans_pipeline.joblib'} and tables/figures under outputs/")
+    print(f"\nSaved {ARTIFACTS / 'kmeans.joblib'} and tables/figures under outputs/")
     return table
 
 

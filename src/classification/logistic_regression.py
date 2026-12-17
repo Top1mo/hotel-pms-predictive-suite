@@ -121,13 +121,23 @@ def train_and_evaluate(output_dir=None, n_splits=5):
 
     destination = Path(output_dir) if output_dir else ROOT / "outputs" / "classification"
     destination.mkdir(parents=True, exist_ok=True)
-    joblib.dump(pipeline, destination / "logistic_regression.joblib")
-    (destination / "metrics.json").write_text(
+    artifact_path = (
+        Path(output_dir) / "logistic_regression.joblib"
+        if output_dir
+        else ROOT / "artifacts" / "logistic_regression.joblib"
+    )
+    artifact_path.parent.mkdir(parents=True, exist_ok=True)
+    joblib.dump(pipeline, artifact_path)
+    (destination / "logistic_regression_metrics.json").write_text(
         json.dumps(report, indent=2), encoding="utf-8"
     )
     pd.DataFrame(
         test_metrics["confusion_matrix"],
         index=test_metrics["confusion_matrix_labels"],
         columns=test_metrics["confusion_matrix_labels"],
-    ).to_csv(destination / "confusion_matrix.csv")
+    ).to_csv(destination / "logistic_regression_confusion_matrix.csv")
     return report
+
+
+if __name__ == "__main__":
+    print(json.dumps(train_and_evaluate(), indent=2))

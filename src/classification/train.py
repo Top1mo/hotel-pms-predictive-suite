@@ -1,7 +1,7 @@
 """Train and evaluate the logistic-regression cancellation classifier."""
 import json
 
-from src.classification.model import train_and_evaluate
+from src.classification.logistic_regression import train_and_evaluate
 
 
 def main():

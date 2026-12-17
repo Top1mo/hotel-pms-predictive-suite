@@ -67,3 +67,12 @@ def test_no_outcome_or_lifecycle_features():
              "BookingChanges", "DaysInWaitingList", "Country", "Agent", "Company"}
     used = set(preprocessing.CLUSTER_NUMERIC + preprocessing.CLUSTER_FLAGS + preprocessing.CLUSTER_CATEGORICAL)
     assert not used & leaky
+
+
+def test_shuffle_check_rejects_an_unreliable_winner():
+    runs = pd.DataFrame({"n_clusters": [3, 4], "silhouette_val": [0.3, 0.2], "davies_bouldin_val": [1.0, 1.0],
+                         "smallest_cluster": [0.2, 0.2], "passes_rule": [True, True]})
+    best, _, checks = experiment.select_best(runs, lambda row: 2 if row["n_clusters"] == 3 else experiment.N_SHUFFLES)
+    assert best["n_clusters"] == 4 and checks == {0: 2, 1: experiment.N_SHUFFLES}
+    best, note, _ = experiment.select_best(runs, lambda row: 0)     # nothing is reliable -> best one, and say so
+    assert best["n_clusters"] == 3 and "not reliable" in note

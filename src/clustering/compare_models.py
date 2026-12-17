@@ -8,9 +8,9 @@ import json
 
 import pandas as pd
 
-from src.clustering.experiment import ARTIFACTS, TABLES
+from src.clustering.experiment import ARTIFACTS, MIN_STABILITY, N_SHUFFLES, TABLES
 
-METRICS = ["silhouette_val", "davies_bouldin_val", "stability_ari", "smallest_cluster", "fit_seconds"]
+METRICS = ["silhouette_val", "davies_bouldin_val", "stability_ari", "shuffles_passed", "smallest_cluster", "fit_seconds"]
 
 
 def comparison_table():
@@ -39,10 +39,10 @@ def run():
     table.round(4).to_csv(TABLES / "clustering_comparison.csv", index=False)
     print(table.drop(columns="file").round(3).to_string(index=False))
     tuned = table[table["config"] == "tuned"]
-    stable = tuned[tuned["stability_ari"] >= 0.90]
+    stable = tuned[(tuned["stability_ari"] >= MIN_STABILITY) & (tuned["shuffles_passed"] == N_SHUFFLES)]
     pool = stable if not stable.empty else tuned
     best = pool.sort_values(["silhouette_val", "davies_bouldin_val"], ascending=[False, True]).iloc[0]
-    print(f"\nBest tuned model (stability >= 0.90 first, then validation silhouette): "
+    print(f"\nBest tuned model (must pass every shuffle, then validation silhouette): "
           f"{best['model']}, k={best['k']} ({best['settings']})")
     return table
 

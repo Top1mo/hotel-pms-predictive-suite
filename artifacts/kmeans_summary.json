@@ -25,8 +25,9 @@
     "min_cluster_frac": 0.05,
     "min_stability_ari": 0.9,
     "min_k": 3,
+    "shuffles_to_pass": 10,
     "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
-    "result": "selection rule met"
+    "result": "selection rule and shuffle check met"
   },
   "baseline": {
     "config": "baseline",
@@ -58,10 +59,19 @@
     "stability_ari": 0.9894223665622386,
     "smallest_cluster": 0.18291881745659314,
     "n_found": 3,
-    "fit_seconds": 2.9490771293640137,
+    "fit_seconds": 0.6732392311096191,
     "inertia": 60723.943529715274,
-    "iterations": 31
+    "iterations": 31,
+    "shuffles_passed": 10
   },
+  "shuffle_checks": [
+    {
+      "n_clusters": 3,
+      "init": "k-means++",
+      "n_init": 30,
+      "passed": 10
+    }
+  ],
   "cancellation_test": {
     "chi2": 1036.5401073667636,
     "dof": 2,

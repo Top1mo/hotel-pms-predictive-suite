@@ -30,8 +30,9 @@
     "min_cluster_frac": 0.05,
     "min_stability_ari": 0.9,
     "min_k": 3,
+    "shuffles_to_pass": 10,
     "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
-    "result": "selection rule met"
+    "result": "selection rule and shuffle check met"
   },
   "baseline": {
     "config": "baseline",
@@ -54,39 +55,70 @@
   },
   "tuned": {
     "config": "tuned",
-    "n_clusters": 10,
-    "covariance_type": "spherical",
+    "n_clusters": 3,
+    "covariance_type": "tied",
     "init_params": "kmeans",
     "n_init": 10,
-    "silhouette_train": 0.22968611517087215,
-    "davies_bouldin_train": 1.4804113316268144,
-    "calinski_harabasz_train": 8309.860310197966,
-    "silhouette_val": 0.22850687511264833,
-    "davies_bouldin_val": 1.4824376080455306,
-    "stability_ari": 0.9497323807430482,
-    "smallest_cluster": 0.06751134052870326,
-    "n_found": 10,
-    "fit_seconds": 4.705755949020386,
-    "bic": -698815.4979244488,
-    "aic": -701486.2925142399,
-    "converged": true
+    "silhouette_train": 0.18286329597348053,
+    "davies_bouldin_train": 1.4683740238143923,
+    "calinski_harabasz_train": 3608.6437644327157,
+    "silhouette_val": 0.1787370631313384,
+    "davies_bouldin_val": 1.4996747833539075,
+    "stability_ari": 1.0,
+    "smallest_cluster": 0.054059127170342565,
+    "n_found": 3,
+    "fit_seconds": 6.357305526733398,
+    "bic": -3193863.967438694,
+    "aic": -3198527.392474787,
+    "converged": true,
+    "shuffles_passed": 10
   },
+  "shuffle_checks": [
+    {
+      "n_clusters": 10,
+      "covariance_type": "spherical",
+      "init_params": "kmeans",
+      "n_init": 10,
+      "passed": 2
+    },
+    {
+      "n_clusters": 10,
+      "covariance_type": "spherical",
+      "init_params": "k-means++",
+      "n_init": 10,
+      "passed": 3
+    },
+    {
+      "n_clusters": 9,
+      "covariance_type": "spherical",
+      "init_params": "k-means++",
+      "n_init": 10,
+      "passed": 7
+    },
+    {
+      "n_clusters": 9,
+      "covariance_type": "spherical",
+      "init_params": "kmeans",
+      "n_init": 10,
+      "passed": 8
+    },
+    {
+      "n_clusters": 3,
+      "covariance_type": "tied",
+      "init_params": "kmeans",
+      "n_init": 10,
+      "passed": 10
+    }
+  ],
   "cancellation_test": {
-    "chi2": 1768.5079373775084,
-    "dof": 9,
-    "chi2_p_value": 0.0,
+    "chi2": 360.75252702033805,
+    "dof": 2,
+    "chi2_p_value": 4.60875998161559e-79,
     "significant": true,
     "cancel_rate_per_cluster": {
-      "0": 0.3854,
-      "1": 0.1418,
-      "2": 0.4027,
-      "3": 0.1228,
-      "4": 0.2921,
-      "5": 0.2633,
-      "6": 0.3697,
-      "7": 0.3563,
-      "8": 0.3441,
-      "9": 0.313
+      "0": 0.1271,
+      "1": 0.3091,
+      "2": 0.3304
     }
   },
   "seed": 42

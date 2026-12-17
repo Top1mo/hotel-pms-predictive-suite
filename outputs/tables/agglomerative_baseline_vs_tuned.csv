@@ -1,3 +1,3 @@
-config,n_clusters,linkage_metric,silhouette_train,davies_bouldin_train,calinski_harabasz_train,silhouette_val,davies_bouldin_val,stability_ari,smallest_cluster,n_found,fit_seconds
-baseline,2,ward/euclidean,0.3142,1.381,14049.1058,0.315,1.3687,0.7323,0.361,2,0.5621
-tuned,7,ward/euclidean+graph10,0.2831,1.1124,10445.4872,0.2812,1.1087,0.9169,0.0809,7,4.5437
+config,n_clusters,linkage_metric,silhouette_train,davies_bouldin_train,calinski_harabasz_train,silhouette_val,davies_bouldin_val,stability_ari,smallest_cluster,n_found,fit_seconds,shuffles_passed
+baseline,2,ward/euclidean,0.3142,1.381,14049.1058,0.315,1.3687,0.7323,0.361,2,0.5621,
+tuned,7,ward/euclidean+graph10,0.2831,1.1124,10445.4872,0.2812,1.1087,0.9169,0.0809,7,4.2336,0.0

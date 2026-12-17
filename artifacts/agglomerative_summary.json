@@ -29,8 +29,9 @@
     "min_cluster_frac": 0.05,
     "min_stability_ari": 0.9,
     "min_k": 3,
+    "shuffles_to_pass": 10,
     "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
-    "result": "selection rule met"
+    "result": "selection rule met, but NO setting passed the shuffle check: not reliable"
   },
   "baseline": {
     "config": "baseline",
@@ -58,8 +59,16 @@
     "stability_ari": 0.9168693719598399,
     "smallest_cluster": 0.08090098545283904,
     "n_found": 7,
-    "fit_seconds": 4.5437233448028564
+    "fit_seconds": 4.233575105667114,
+    "shuffles_passed": 0
   },
+  "shuffle_checks": [
+    {
+      "n_clusters": 7,
+      "linkage_metric": "ward/euclidean+graph10",
+      "passed": 0
+    }
+  ],
   "cancellation_test": {
     "chi2": 1726.9221354776505,
     "dof": 6,

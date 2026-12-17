@@ -11,7 +11,7 @@ from src.clustering.gmm_baseline import NAME, build, information_criteria
 SEARCH_SPACE = {"n_clusters": list(range(2, 11)),
                 "covariance_type": ["full", "tied", "diag", "spherical"],
                 "init_params": ["kmeans", "k-means++"],
-                "n_init": [10]}      # with 1 start the result changed when the rows were shuffled
+                "n_init": [10]}      # several starts, so the result depends less on luck
 
 
 def run():

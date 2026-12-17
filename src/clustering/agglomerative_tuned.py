@@ -6,6 +6,10 @@ Hyperparameters searched (besides k):
   which distance is used (euclidean, manhattan, cosine) - on the 5,000-row sample
 - "+graphN":      ward on ALL rows, merging only each booking's N nearest neighbours
 The best setting is saved as artifacts/agglomerative.joblib, plus a dendrogram figure.
+
+Limitation: no setting keeps the same groups when the rows are shuffled (shuffle check in experiment.py).
+Many bookings have identical features, so the row order decides which of them merge first. The result is
+kept for comparison and for the dendrogram, and is reported as not reliable.
 """
 import matplotlib
 matplotlib.use("Agg")

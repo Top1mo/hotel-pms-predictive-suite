@@ -1,0 +1,28 @@
+{
+  "algorithm": "K-Means",
+  "params": {
+    "n_clusters": 8,
+    "algorithm": "lloyd",
+    "max_iter": 300,
+    "tol": 0.0001
+  },
+  "baseline": {
+    "config": "baseline",
+    "n_clusters": 8,
+    "algorithm": "lloyd",
+    "max_iter": 300,
+    "tol": 0.0001,
+    "silhouette_train": 0.11904754592269846,
+    "davies_bouldin_train": 1.927678884213989,
+    "calinski_harabasz_train": 3485.3893419351575,
+    "silhouette_val": 0.1173719686851088,
+    "davies_bouldin_val": 1.9192451461541857,
+    "stability_ari": 0.5432753756986969,
+    "smallest_cluster": 0.09206945096198968,
+    "n_found": 8,
+    "fit_seconds": 0.9723074436187744,
+    "inertia": 105805.70139546768,
+    "iterations": 39
+  },
+  "seed": 42
+}

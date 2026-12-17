@@ -1,6 +1,6 @@
 """Compare every clustering model (baseline vs tuned) in one table.
 
-Run after the model files: python -m src.clustering.compare_models
+Run after the model files (baseline and tuned): python -m src.clustering.compare_models
 Reads every artifacts/<name>_summary.json (any team member's model) and writes
 outputs/tables/clustering_comparison.csv.
 """
@@ -21,7 +21,9 @@ def comparison_table():
         title = summary.get("algorithm", name.replace("_", " ").title())
         tuned_keys = [k for k in summary.get("search_space", {}) if k != "n_clusters"]
         for config in ("baseline", "tuned"):
-            r = summary[config]
+            r = summary.get(config)
+            if not r:                 # e.g. tuned run before its baseline file was run
+                continue
             rows.append({"model": title, "file": name, "config": config, "k": int(r["n_clusters"]),
                          "settings": ", ".join(f"{s}={r[s]}" for s in tuned_keys if s in r),
                          **{m: r.get(m) for m in METRICS}})

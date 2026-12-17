@@ -46,7 +46,7 @@
     "stability_ari": 0.5432753756986969,
     "smallest_cluster": 0.09206945096198968,
     "n_found": 8,
-    "fit_seconds": 1.0792996883392334,
+    "fit_seconds": 0.9723074436187744,
     "inertia": 105805.70139546768,
     "iterations": 39
   },
@@ -64,8 +64,8 @@
     "stability_ari": 0.9765648268464293,
     "smallest_cluster": 0.16887220397309557,
     "n_found": 3,
-    "fit_seconds": 0.3792417049407959,
-    "inertia": 138797.31648758886,
+    "fit_seconds": 0.3761789798736572,
+    "inertia": 138797.31648758883,
     "iterations": 34
   },
   "cancellation_test": {

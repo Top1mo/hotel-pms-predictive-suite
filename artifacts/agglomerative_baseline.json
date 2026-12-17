@@ -1,0 +1,22 @@
+{
+  "algorithm": "Agglomerative",
+  "params": {
+    "n_clusters": 2,
+    "linkage_metric": "ward/euclidean"
+  },
+  "baseline": {
+    "config": "baseline",
+    "n_clusters": 2,
+    "linkage_metric": "ward/euclidean",
+    "silhouette_train": 0.20250179032238885,
+    "davies_bouldin_train": 1.9956047276070021,
+    "calinski_harabasz_train": 6884.731286188536,
+    "silhouette_val": 0.2006941786782991,
+    "davies_bouldin_val": 2.0017717329573737,
+    "stability_ari": 0.6088480306846898,
+    "smallest_cluster": 0.3094947598936337,
+    "n_found": 2,
+    "fit_seconds": 1.4604954719543457
+  },
+  "seed": 42
+}

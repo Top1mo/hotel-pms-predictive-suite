@@ -43,7 +43,7 @@
     "stability_ari": 0.603284528215423,
     "smallest_cluster": 0.029375879868606288,
     "n_found": 8,
-    "fit_seconds": 4.486823081970215,
+    "fit_seconds": 4.525280714035034,
     "bic": -4235613.128173669,
     "aic": -4273180.072764241,
     "converged": true
@@ -61,7 +61,7 @@
     "stability_ari": 0.9682077049986952,
     "smallest_cluster": 0.18892538714218676,
     "n_found": 3,
-    "fit_seconds": 0.3164997100830078,
+    "fit_seconds": 0.29932618141174316,
     "bic": 917482.8292206074,
     "aic": 916637.2171404541,
     "converged": true

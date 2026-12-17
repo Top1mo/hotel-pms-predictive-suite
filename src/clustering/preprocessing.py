@@ -38,20 +38,3 @@ def make_preprocessor(scale=True):
         remainder='drop', sparse_threshold=1.0)   # remainder='drop': removed
     return Pipeline([('features', BookingFeatures()), ('columns', columns)])
 
-# Smaller "core" feature set (idea from a Kaggle clustering notebook that used only a few numeric
-# features). Used only by kmeans_core.py: the one-hot categories (Meal, MarketSegment, CustomerType,
-# ReservedRoomType) and 4 of the 5 flags are left out, so the distance is driven by lead time, stay
-# length, group size, season and whether children come. Higher silhouette, but no Families group.
-CLUSTER_CORE_FLAGS = ['Is_Family']
-
-
-def make_core_preprocessor():
-    numeric = Pipeline([('impute', SimpleImputer(strategy='median', keep_empty_features=True)),
-                        ('log', FunctionTransformer(np.log1p, feature_names_out='one-to-one')),
-                        ('scale', StandardScaler())])
-    columns = ColumnTransformer([
-        ('numeric', numeric, CLUSTER_NUMERIC),
-        ('cyclic', SimpleImputer(strategy='median', keep_empty_features=True), CLUSTER_CYCLIC),
-        ('flags', SimpleImputer(strategy='most_frequent', keep_empty_features=True), CLUSTER_CORE_FLAGS)],
-        remainder='drop', sparse_threshold=0)
-    return Pipeline([('features', BookingFeatures()), ('columns', columns)])

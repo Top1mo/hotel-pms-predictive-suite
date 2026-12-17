@@ -1,0 +1,27 @@
+{
+  "algorithm": "Gaussian Mixture",
+  "params": {
+    "n_clusters": 8,
+    "covariance_type": "full",
+    "init_params": "kmeans"
+  },
+  "baseline": {
+    "config": "baseline",
+    "n_clusters": 8,
+    "covariance_type": "full",
+    "init_params": "kmeans",
+    "silhouette_train": 0.07889967012315083,
+    "davies_bouldin_train": 3.0825532162629923,
+    "calinski_harabasz_train": 1450.2104517631246,
+    "silhouette_val": 0.07964320337130601,
+    "davies_bouldin_val": 3.1622515026861766,
+    "stability_ari": 0.603284528215423,
+    "smallest_cluster": 0.029375879868606288,
+    "n_found": 8,
+    "fit_seconds": 4.525280714035034,
+    "bic": -4235613.128173669,
+    "aic": -4273180.072764241,
+    "converged": true
+  },
+  "seed": 42
+}

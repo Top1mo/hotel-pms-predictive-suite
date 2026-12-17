@@ -1,5 +1,10 @@
 """Shared clustering experiment: one protocol, reused by every algorithm file.
 
+Each algorithm has two files that both call this engine:
+  <algo>_baseline.py -> run_baseline(): sklearn defaults, one model
+  <algo>_tuned.py    -> run_tuned():    grid search + selection rule (reuses the baseline file's build())
+Both use the same data, split, preprocessing and scores, so baseline vs tuned is a fair comparison.
+
 Protocol (identical for every model so results are comparable):
 - preprocessing fitted on the TRAIN split only; models fitted on train, scored on VALIDATION
 - baseline = sklearn defaults; tuned = grid search over the algorithm's SEARCH_SPACE
@@ -127,25 +132,54 @@ def _plain(d):
     return {k: (v.item() if hasattr(v, "item") else v) for k, v in d.items()}
 
 
-def run_experiment(name, title, search_space, build, baseline_params, extra=None,
-                   extra_panel=None, after_fit=None, make_pre=None):
-    """Run baseline + grid search for one algorithm and save every output.
-
-    name:            file prefix, e.g. "gmm"
-    build(params):   returns an unfitted estimator with fit/predict
-    extra_panel:     (column, title) shown in the k-selection figure, e.g. ("bic", "BIC")
-    after_fit:       optional callback(final_pipeline, Zt) for extra figures
-    make_pre:        optional function returning a different preprocessor (default: the
-                     normal clustering preprocessing from src/clustering/preprocessing.py)
-    """
+def prepare(make_pre=None):
+    """Load train/validation, fit the preprocessing on TRAIN only, return everything the runs need."""
     make_pre = make_pre or (lambda: make_preprocessor("clustering"))
     train, val = load_splits()
     Xt, Xv = task_data(train, "clustering")[0], task_data(val, "clustering")[0]
     pre = make_pre().fit(Xt)                                      # fit on train only
     Zt, Zv = dense(pre.transform(Xt)), dense(pre.transform(Xv))
-    print(f"{title}: train={Zt.shape}  validation={Zv.shape}")
+    return train, val, Xt, Zt, Zv, make_pre
 
+
+def final_pipeline(make_pre, model):
+    return Pipeline([("preprocess", make_pre()),
+                     ("dense", FunctionTransformer(dense)),        # GMM needs a normal (dense) table
+                     ("model", model)])
+
+
+def run_baseline(name, title, build, baseline_params, extra=None, make_pre=None):
+    """BASELINE: one model with sklearn's default settings. Saves artifacts/<name>_baseline.joblib
+    and artifacts/<name>_baseline.json (its scores, read later by the tuned run for the comparison)."""
+    train, val, Xt, Zt, Zv, make_pre = prepare(make_pre)
+    print(f"{title} - baseline: train={Zt.shape}  validation={Zv.shape}")
     baseline = {"config": "baseline", **evaluate(build, baseline_params, Zt, Zv, extra)}
+    print("\n" + pd.DataFrame([baseline]).round(4).to_string(index=False))
+
+    final = final_pipeline(make_pre, build(baseline_params)).fit(Xt)
+    ARTIFACTS.mkdir(exist_ok=True)
+    TABLES.mkdir(parents=True, exist_ok=True)
+    joblib.dump(final, ARTIFACTS / f"{name}_baseline.joblib")
+    both = pd.concat([train, val])
+    profile = cluster_profiles(both, final.predict(task_data(both, "clustering")[0]))
+    profile.round(2).to_csv(TABLES / f"{name}_baseline_profiles.csv")
+    print("\nBaseline cluster profiles:\n" + profile.round(2).to_string())
+    (ARTIFACTS / f"{name}_baseline.json").write_text(
+        json.dumps({"algorithm": title, "params": baseline_params, "baseline": _plain(baseline), "seed": SEED},
+                   indent=2, default=str))
+    print(f"\nSaved {ARTIFACTS / (name + '_baseline.joblib')}. Now run the tuned file for the comparison.")
+    return baseline
+
+
+def run_tuned(name, title, search_space, build, extra=None, extra_panel=None, after_fit=None, make_pre=None):
+    """TUNED: grid search over search_space, pick the best with the selection rule, save every output.
+    If the baseline was run first, its scores are added to the baseline-vs-tuned table."""
+    train, val, Xt, Zt, Zv, make_pre = prepare(make_pre)
+    print(f"{title} - tuning: train={Zt.shape}  validation={Zv.shape}")
+    baseline_file = ARTIFACTS / f"{name}_baseline.json"
+    baseline = json.loads(baseline_file.read_text())["baseline"] if baseline_file.exists() else None
+    if baseline is None:
+        print(f"  (no {baseline_file.name} yet: run the baseline file first to get the comparison table)")
 
     runs = []
     keys = list(search_space)
@@ -168,7 +202,7 @@ def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
     keys = list(search_space)
     best, note = select_best(runs)
     tuned = {"config": "tuned", **best.drop("passes_rule").to_dict()}
-    table = pd.DataFrame([baseline, tuned])
+    table = pd.DataFrame([baseline, tuned] if baseline else [tuned])
     table.round(4).to_csv(TABLES / f"{name}_baseline_vs_tuned.csv", index=False)
     print("\n" + table.round(4).to_string(index=False))
     print(f"selection: {note}")
@@ -176,9 +210,7 @@ def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
     # Final pipeline, saved for the app
     best_params = {k: (best[k].item() if hasattr(best[k], "item") else best[k]) for k in keys}
     make_pre = make_pre or (lambda: make_preprocessor("clustering"))
-    final = Pipeline([("preprocess", make_pre()),
-                      ("dense", FunctionTransformer(dense)),        # GMM needs a normal (dense) table
-                      ("model", build(best_params))]).fit(Xt)
+    final = final_pipeline(make_pre, build(best_params)).fit(Xt)
     ARTIFACTS.mkdir(exist_ok=True)
     joblib.dump(final, ARTIFACTS / f"{name}.joblib")
 
@@ -228,7 +260,7 @@ def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
                "selection_rule": {"min_cluster_frac": MIN_CLUSTER_FRAC, "min_stability_ari": MIN_STABILITY,
                                   "min_k": MIN_K, "then": "max validation silhouette, tie -> min validation Davies-Bouldin",
                                   "result": note},
-               "baseline": _plain(baseline), "tuned": _plain(tuned),
+               "baseline": _plain(baseline) if baseline else None, "tuned": _plain(tuned),
                "cancellation_test": cancel_test, "seed": SEED}
     (ARTIFACTS / f"{name}_summary.json").write_text(json.dumps(summary, indent=2, default=str))
     print(f"\nSaved {ARTIFACTS / (name + '.joblib')} and tables/figures under outputs/")

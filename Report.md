@@ -52,9 +52,9 @@ Cleaning retains 53,274 rows: 79,330 original rows minus 167 known zero-guest ro
 
 Prediction is assumed at booking creation. Supervised inputs are lead time; arrival date (year plus engineered month/weekday terms); booked stay and guest counts; meal, country, market segment, distribution channel, reserved room, agent, customer type; company presence; and previous-booking history assumed available before the current booking. The source is not a sequence of historical booking snapshots, so that availability assumption remains a limitation.
 
-Both ADR and IsCanceled are excluded from predictors. ReservationStatus, ReservationStatusDate, AssignedRoomType and BookingChanges are excluded as final/lifecycle information. DaysInWaitingList, RequiredCarParkingSpaces, TotalOfSpecialRequests and DepositType are excluded conservatively until availability at booking creation is justified. ArrivalDateWeekNumber is omitted as redundant. ADR is the regression target; IsCanceled is the classification target. Clustering uses only lead time, total nights, total guests, company presence, repeated-guest status, cyclical month, meal, market segment, customer type and reserved room type, with no supplied outcome.
+Both ADR and IsCanceled are excluded from predictors. ReservationStatus, ReservationStatusDate, AssignedRoomType and BookingChanges are excluded as final/lifecycle information. DaysInWaitingList, RequiredCarParkingSpaces, TotalOfSpecialRequests and DepositType are excluded conservatively until availability at booking creation is justified. ArrivalDateWeekNumber is omitted as redundant. ADR is the regression target; IsCanceled is the classification target. Clustering uses only lead time, total nights, total guests, company presence, repeated-guest status, family bookings, previous-booking history (as yes/no flags), meal, market segment, customer type and reserved room type, with no supplied outcome.
 
-Numerical median imputation and optional standard scaling are fitted only on training data. Categories use a Missing token and one-hot encoding, with fixed initial min_frequency=5 and max_categories=50 settings learned on training rows; unseen categories are ignored during transform. Month uses sine/cosine terms. Entire preprocessing/model pipelines must be fitted independently in each GroupKFold training fold. No target encoding is used. Sparse outputs are supplied to the model owners. Clustering's categorical/numerical distance weighting remains a baseline choice to assess.
+Numerical median imputation and optional standard scaling are fitted only on training data. Categories use a Missing token and one-hot encoding, with fixed initial min_frequency=5 and max_categories=50 settings learned on training rows; unseen categories are ignored during transform. Month uses sine/cosine terms (regression and classification; clustering does not use month). Entire preprocessing/model pipelines must be fitted independently in each GroupKFold training fold. No target encoding is used. Sparse outputs are supplied to the model owners. In clustering, the one-hot category columns are multiplied by 0.25 (see the Clustering section).
 
 Preparation, preprocessing checks, and training-only EDA are runnable from main.py. Baseline experiments, performance metrics, remaining-milestone plans and the final progress report remain to be completed by the team.
 
@@ -70,63 +70,136 @@ Because the split groups bookings by their input values, the Babies fix changed 
 
 Preprocessing is now one file per task: shared pieces in `src/preprocessing/common.py`, and `src/regression/preprocessing.py`, `src/classification/preprocessing.py`, `src/clustering/preprocessing.py`. `make_preprocessor(task)` works as before, and regression and classification preprocessing are unchanged.
 
-Clustering preprocessing: LeadTime, Total_Stay_Nights and Total_Guests are log1p-transformed then scaled (long right tails); yes/no flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking) stay 0/1 and are not scaled, so a rare flag cannot dominate the distance; previous cancellation/booking counts are turned into flags because they are 97-98% zeros with values up to 21 and 72; categories under 0.5% of bookings are grouped. With these changes no cluster is smaller than 8% of bookings, while the earlier preprocessing created clusters of 0.2%.
+Clustering preprocessing: LeadTime, Total_Stay_Nights and Total_Guests are log1p-transformed then scaled (long right tails); yes/no flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking) stay 0/1 and are not scaled, so a rare flag cannot dominate the distance; previous cancellation/booking counts are turned into flags because they are 97-98% zeros with values up to 21 and 72; categories under 0.5% of bookings are grouped, and their one-hot columns are multiplied by 0.25; month is not used. The Clustering section below explains the last two choices.
 
 
-## K-Means clustering: observations (baseline vs tuned)
+## Clustering: K-Means, GMM and Agglomerative (baseline vs tuned)
 
-Code: `src/clustering/kmeans.py`. Run with `python -m src.clustering.kmeans` (after `python main.py prepare`).
+**Final model: K-Means with 3 clusters** (Solo travellers, Early planners, Last-minute short stays). It has the best silhouette among the models that stay stable when the rows are shuffled.
+
+### How to run
+
+Run `python main.py prepare` first, then:
+
+```
+python -m src.clustering.kmeans_baseline
+python -m src.clustering.kmeans_tuned
+python -m src.clustering.gmm_baseline
+python -m src.clustering.gmm_tuned
+python -m src.clustering.agglomerative_baseline
+python -m src.clustering.agglomerative_tuned
+python -m src.clustering.compare_models
+python -m src.clustering.predict_segment
+```
+
+The last command shows the segment of one example booking, using the saved K-Means model.
+
+### Features and preprocessing
+
+| Features | Preparation |
+|---|---|
+| Lead time, total nights, total guests | Fill missing with the median, log1p (long right tails), standard scaling |
+| Repeated guest, has company, family, previous cancellation, previous booking | Yes/no flags, kept as 0/1 and not scaled |
+| Meal, market segment, customer type, reserved room type | One-hot encoding, categories under 0.5% grouped, then multiplied by 0.25 |
+
+This gives 30 columns. Two choices changed from the earlier version:
+
+1. **Month was removed.** It spread the bookings around a circle and blurred the groups.
+2. **Category columns count less (x0.25).** At full weight, more than 20 one-hot columns hid the booking behaviour (lead time, nights, guests).
+
+| Tuned K-Means, k = 3 | Earlier preprocessing | Final preprocessing |
+|---|---|---|
+| Silhouette | 0.150 | 0.301 |
+| Davies-Bouldin | 2.02 | 1.33 |
+| Silhouette, measured on the earlier features | 0.150 | 0.160 |
+| Davies-Bouldin, measured on the earlier features | 2.02 | 2.07 |
+
+**How to read this:** silhouette depends on the features used to measure distance. Most of the gain comes from month and categories counting less in the distance. When both versions are measured on the same earlier features, the results are close. We prefer the final version because its groups follow booking behaviour, and not because the improvement is as large as 0.150 to 0.301 suggests.
+
+We chose these settings in a separate exploratory run of 60 preprocessing combinations, scored on validation only. Its script is not in the repository. Quantile scaling scored higher (silhouette about 0.48), but we rejected it: 99% of its smallest cluster was simply bookings with a lead time of 0 days.
 
 ### Setup
-    1. Preprocessing and K-Means are fitted on the training split only (31,965 bookings). Scores are computed on the validation split (10,689 bookings). The test split is not used.
 
-    2. Baseline = scikit-learn defaults: k = 8, init = k-means++, n_init = 1.
+1. Preprocessing and models are fitted on the training split (31,965 bookings) and scored on the validation split (10,689 bookings). The test split is not used.
+2. **Tuning method:** full grid search, which tries every setting. The search spaces are small (36 to 90 settings), so there is no need to sample them.
+3. **Selection rule**, using no target: every cluster holds at least 5% of bookings, stability (ARI) is at least 0.90, and k is at least 3, because k = 2 is too general to describe customers. The best validation silhouette wins, and ties go to the lower Davies-Bouldin.
+4. **Stability (ARI):** we label the validation bookings with the model trained on train, then with a new model fitted on validation, and compare the two. 1 means the same groups, 0 means no better than chance.
+5. **Shuffle check:** the winner must also keep ARI at 0.90 or more in all 10 random row orders. If it fails, the next best setting is checked. We added this because some settings passed with one row order and failed with others.
 
-    3. Grid search over 36 settings: n_clusters 2 to 10, init (k-means++, random), n_init (10, 30).
+| Model | Baseline | Search space | Settings |
+|---|---|---|---|
+| K-Means | k = 8, k-means++, 1 start | k 2-10; init: k-means++, random; n_init: 10, 30 | 36 |
+| GMM | k = 8, full covariance, kmeans start, 1 start | k 2-10; covariance: full, tied, diag, spherical; init: kmeans, k-means++ (10 starts) | 72 |
+| Agglomerative | k = 2, ward, euclidean | k 2-10; linkage: ward, average, complete; distance: euclidean, manhattan, cosine; ward with 5, 10 or 20 nearest neighbours | 90 |
 
-    4. Selection rule (unsupervised scores only): every cluster must hold at least 5% of bookings, stability (ARI) must be at least 0.90, and k must be at least 3. Among the settings that pass, the best validation silhouette wins (ties broken by lower Davies-Bouldin). 9 of the 36 settings passed.
-
-    5. Stability = we label the validation bookings with the model trained on train, then fit a new K-Means on validation and label them again. ARI measures how much the two labelings agree (1 = same groups, 0 = no better than chance).
+Baselines are the scikit-learn defaults, except that GMM uses k = 8 like K-Means, because its default of 1 component is not a clustering. Agglomerative is too slow on all rows, so it uses a fixed random sample of 5,000 training bookings. The nearest-neighbour versions use all training rows.
 
 ### Results (validation)
 
-| | Baseline | Tuned |
-|---|---|---|
-| Settings | k=8, k-means++, n_init=1 | k=3, k-means++, n_init=30 |
-| Silhouette (higher is better) | 0.117 | 0.150 |
-| Davies-Bouldin (lower is better) | 1.92 | 2.02 |
-| Stability ARI (higher is better) | 0.58 | 0.98 |
-| Smallest cluster | 9% | 17% |
+| Model | Version | k | Silhouette (higher is better) | Davies-Bouldin (lower is better) | Stability ARI | Shuffles passed | Smallest cluster |
+|---|---|---|---|---|---|---|---|
+| **K-Means** | Baseline | 8 | 0.262 | 1.15 | 0.61 | - | 5% |
+| **K-Means** | **Tuned** | **3** | **0.301** | **1.33** | **0.99** | **10/10** | **18%** |
+| GMM | Baseline | 8 | 0.035 | 5.01 | 0.63 | - | 3% |
+| GMM | Tuned (tied covariance) | 3 | 0.179 | 1.50 | 1.00 | 10/10 | 5% |
+| Agglomerative | Baseline | 2 | 0.315 | 1.37 | 0.73 | - | 36% |
+| Agglomerative | Tuned (ward, 10 neighbours) | 7 | 0.281 | 1.11 | 0.92 | 0/10 | 8% |
+
+The shuffle check is only run on tuned models. The full table is in `outputs/tables/clustering_comparison.csv`.
+
+### Choosing the number of clusters (K-Means)
+
+Silhouette, Davies-Bouldin and smallest cluster are for the best setting at each k. Stability is the range over the four settings tried (init and n_init).
+
+| k | Silhouette | Davies-Bouldin | Stability ARI | Smallest cluster |
+|---|---|---|---|---|
+| 2 | 0.332 | 1.31 | 0.99 | 31% |
+| **3** | **0.301** | **1.33** | **0.99** | **18%** |
+| 4 | 0.286 | 1.33 | 0.36-0.99 | 15% |
+| 5 | 0.250 | 1.26 | 0.97-0.99 | 14% |
+| 6 | 0.266 | 1.17 | 0.58-0.59 | 9% |
+| 7 | 0.283 | 1.12 | 0.48-0.99 | 9% |
+| 8 | 0.279 | 1.08 | 0.87-0.99 | 7% |
+| 9 | 0.285 | 1.14 | 0.86-0.99 | 6% |
+| 10 | 0.284 | 1.16 | 0.75-0.93 | 5% |
 
 ### Observations
-    1. Silhouette is highest at k = 2 (0.199) and drops as k grows. From k = 5 onward it stays around 0.12. All silhouette values are low, so the clusters overlap. This is expected for booking data, because booking types blend into each other instead of forming clearly separate groups.
 
-    2. k = 2 only separates early bookings from last-minute bookings. k = 3 keeps that split and adds a clear family group. It costs about 0.05 silhouette but is just as stable, so we chose k = 3 because it is more useful to describe.
+1. **K-Means:** k = 3 has the best silhouette of the allowed values. All four settings at k = 3 give almost the same result (silhouette 0.301, ARI 0.99), so it does not depend on lucky starting centres.
+2. **More starts matter for larger k.** At k = 7, 10 starts give an ARI of 0.72 or 0.48, but 30 starts give 0.99.
+3. **Davies-Bouldin prefers more clusters** (lowest at k = 8, about 1.08). That is why tuned K-Means has a worse Davies-Bouldin than its baseline (1.33 against 1.15). We follow silhouette and stability, and the baseline is not stable (ARI 0.61).
+4. **GMM:** four settings had a higher silhouette (0.216 to 0.229), but passed only 2 to 8 of the 10 shuffles, so they were rejected. The chosen one is stable, but its groups are uneven: one holds 85% of bookings.
+5. **Agglomerative is not reliable on this data.** Its tuned silhouette (0.281) is lower than its baseline (0.315) because the baseline has k = 2, which our rule does not allow. Only one of the 90 settings passed the rule, and it failed all 10 shuffles. Many bookings have identical features, so the row order can decide which ones merge first. We keep it for comparison and for the dendrogram.
+6. **The clusters overlap.** A silhouette of 0.30 is modest. Booking types blend into each other, so the segments are useful descriptions, not strict categories.
 
-    3. Only k = 2 and k = 3 are stable in every setting (ARI 0.97 or higher). For k = 4 and above, the groups often change when the model is refitted (ARI as low as 0.44), so those clusters are not reliable. The baseline (k = 8, one run) has ARI 0.58.
-
-    4. init and n_init make no difference at k = 3: all four settings give the same silhouette (0.1495). They matter for larger k. For example, at k = 4, random init with n_init = 10 gives ARI 0.44, but with n_init = 30 it gives 0.98. Running K-Means more times gives a more reliable result.
-
-    5. Davies-Bouldin does not agree with silhouette. It is best at k = 10 (1.83), and it got slightly worse from the baseline to the tuned model (1.92 to 2.02). We did not follow Davies-Bouldin, because the settings it prefers (k = 8 to 10) are unstable or have small clusters (k = 10: ARI 0.52, smallest cluster 6%).
-
-    6. The 2D PCA plot (`outputs/figures/kmeans_pca.png`) explains only 43% of the variance (PC1 27%, PC2 16%), so the clusters look more mixed in the plot than they are in the full feature space.
-
-### What the 3 clusters mean (train + validation)
+### What the K-Means clusters mean (train + validation, 42,654 bookings)
 
 ADR and IsCanceled were NOT used to build the clusters. They are only shown afterwards, to describe the groups.
 
-| Cluster | Share | Lead time (days) | Nights | Adults | Children | Repeat guest | Company | Top room | ADR after (€) | Cancel rate after |
-|---|---|---|---|---|---|---|---|---|---|---|
-| 0: Families | 17% | 89 | 3.5 | 2.5 | 0.70 | 0% | 0% | D | 155 | 36% |
-| 1: Planned leisure | 56% | 105 | 3.7 | 1.9 | 0.02 | 0% | 1% | A | 103 | 35% |
-| 2: Last-minute / business | 27% | 12 | 1.7 | 1.5 | 0.02 | 11% | 17% | A | 100 | 16% |
+| Segment | Share | Lead time (days) | Nights | Adults | Children | Repeat guest | Company | ADR after (€) | Cancel rate after |
+|---|---|---|---|---|---|---|---|---|---|
+| Solo travellers | 18% | 47 | 2.3 | 1.0 | 0.00 | 12% | 23% | 93 | 21% |
+| Early planners | 55% | 112 | 4.1 | 2.1 | 0.15 | 0% | 1% | 114 | 37% |
+| Last-minute short stays | 26% | 28 | 1.8 | 2.1 | 0.18 | 3% | 3% | 119 | 23% |
 
-    7. Lead time is the main thing that splits the bookings: cluster 2 books about 12 days ahead, while clusters 0 and 1 book about 3 months ahead.
+1. **Solo travellers** are almost always one adult. They include the most repeat guests and company bookings, and pay the lowest price.
+2. **Early planners** are the largest group. They book almost 4 months ahead, stay the longest and cancel the most (37%).
+3. **Last-minute short stays** are mostly two adults who stay less than 2 nights. Half of them book 12 days ahead or less; a few early bookings raise the average to 28.
+4. Cancellation differs clearly between the groups (chi-square test, p < 0.001), although it was not used to build them. With this many bookings even small differences are significant, so the rates matter more than the p-value.
+5. The earlier version had a Families group. The final version does not, because families are now spread over the last two groups.
 
-    8. Families book bigger rooms (room D) and pay the highest price (about €155 a night). Price was not used for clustering, so this difference comes from the booking details themselves.
+**GMM finds different groups:** company and repeat guests (5%, cancel rate 13%), families (10%, average price €150) and all other bookings (85%). We do not interpret the Agglomerative clusters, because they change when the rows are shuffled.
 
-    9. Last-minute / business bookings cancel about half as often (16%) as the other two groups (35-36%). Cancellation was not used to build the clusters, so this is a real pattern the clusters found on their own.
+### Leakage check
 
-    10. Leakage check: the clustering does not use ADR, IsCanceled, ReservationStatus, ReservationStatusDate, AssignedRoomType, BookingChanges, DaysInWaitingList, Country, Agent or Company IDs. `tests/test_kmeans.py` checks this automatically.
+1. Clustering does not use ADR, IsCanceled, ReservationStatus, ReservationStatusDate, AssignedRoomType, BookingChanges, DaysInWaitingList, or the Country, Agent and Company IDs. Only "has a company: yes/no" is used.
+2. `tests/test_clustering_models.py` checks this automatically.
+3. No target is used to choose the features, the settings or the final model, and the test split is never read.
 
-    11. Outputs: `outputs/tables/kmeans_search.csv` (all 36 settings), `kmeans_baseline_vs_tuned.csv`, `kmeans_profiles.csv`, `outputs/figures/kmeans_k_selection.png`, `kmeans_pca.png`. The final pipeline is saved to `artifacts/kmeans_pipeline.joblib` for the app (not in Git, regenerate it by running the script).
+### Figures and files
+
+1. **Choosing k:** `outputs/figures/kmeans_k_selection.png`, `gmm_k_selection.png`, `agglomerative_k_selection.png`.
+2. **2D PCA views:** `kmeans_pca.png`, `gmm_pca.png`, `agglomerative_pca.png`. The two components keep 73% of the variance, so groups can look more mixed than they are.
+3. **Dendrogram:** `agglomerative_dendrogram.png`, drawn on 1,000 random training bookings.
+4. **Tables** in `outputs/tables/`: for each model, all settings (`_search.csv`), baseline against tuned (`_baseline_vs_tuned.csv`) and cluster averages (`_profiles.csv`).
+5. **Saved models:** `artifacts/kmeans.joblib`, `gmm.joblib` and `agglomerative.joblib`. They are not in Git, so run the commands above to create them. The app should use `kmeans.joblib`.

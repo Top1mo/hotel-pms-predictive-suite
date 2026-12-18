@@ -1,0 +1,6 @@
+{
+  "run": "random_forest_tuned",
+  "criterion": "Highest validation average precision",
+  "threshold": 0.5,
+  "validation_ap": 0.6967619784989503
+}

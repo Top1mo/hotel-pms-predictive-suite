@@ -1,0 +1,31 @@
+run,rank,feature,metric,value
+logistic_baseline,1,categorical__Country_ARE,coefficient,1.9854807097737595
+logistic_baseline,2,categorical__Country_AGO,coefficient,1.54624436541266
+logistic_baseline,3,categorical__Agent_16,coefficient,-1.5416782930231272
+logistic_baseline,4,categorical__Country_PRT,coefficient,1.3700251244603356
+logistic_baseline,5,categorical__Agent_17,coefficient,1.3265645910664858
+logistic_tuned,1,categorical__Country_ARE,coefficient,2.4659690527262095
+logistic_tuned,2,categorical__Agent_16,coefficient,-1.7657429291500548
+logistic_tuned,3,categorical__Country_AGO,coefficient,1.603252059690385
+logistic_tuned,4,categorical__Agent_168,coefficient,-1.55163023280485
+logistic_tuned,5,categorical__Agent_17,coefficient,1.5515134149393812
+random_forest_baseline,1,skewed__LeadTime,impurity decrease,0.19066682252237474
+random_forest_baseline,2,numeric__Arrival_Month_Sin,impurity decrease,0.06283673474099764
+random_forest_baseline,3,numeric__Arrival_Month_Cos,impurity decrease,0.06127122531335811
+random_forest_baseline,4,categorical__Country_PRT,impurity decrease,0.05427929024297317
+random_forest_baseline,5,numeric__Total_Stay_Nights,impurity decrease,0.05256997384780235
+random_forest_tuned,1,skewed__LeadTime,impurity decrease,0.17790058265761244
+random_forest_tuned,2,categorical__Country_PRT,impurity decrease,0.11943718585824682
+random_forest_tuned,3,categorical__Agent_9,impurity decrease,0.06638090810818821
+random_forest_tuned,4,numeric__Total_Stay_Nights,impurity decrease,0.03870415321524775
+random_forest_tuned,5,skewed__PreviousCancellations,impurity decrease,0.034094683055411086
+xgboost_baseline,1,categorical__Agent_9,gain,0.1353970468044281
+xgboost_baseline,2,categorical__Country_PRT,gain,0.08584771305322647
+xgboost_baseline,3,categorical__DistributionChannel_TA/TO,gain,0.04764784500002861
+xgboost_baseline,4,categorical__Agent_14,gain,0.0455152690410614
+xgboost_baseline,5,categorical__CustomerType_Transient,gain,0.037158336490392685
+xgboost_tuned,1,categorical__Agent_9,gain,0.10773909837007523
+xgboost_tuned,2,categorical__Country_PRT,gain,0.09296413511037827
+xgboost_tuned,3,categorical__Agent_14,gain,0.038914941251277924
+xgboost_tuned,4,categorical__DistributionChannel_TA/TO,gain,0.035894181579351425
+xgboost_tuned,5,categorical__CustomerType_Transient,gain,0.030076710507273674

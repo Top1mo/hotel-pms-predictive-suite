@@ -39,12 +39,18 @@ class SampledAgglomerative(ClusterMixin, BaseEstimator):
 
     def fit(self, X, y=None):
         X = dense(X)
+        # Many bookings have identical features, so equally close rows are merged in whatever order
+        # they arrive - the tree changed when the rows were shuffled. Sorting the rows into one fixed
+        # order first makes the result independent of the row order (all rows are kept).
+        order = np.lexsort(X.T[::-1])
+        X = X[order]
         if self.n_neighbors:                # graph mode: every row, merge neighbours only
             graph = kneighbors_graph(X, self.n_neighbors, include_self=False)
             labels = AgglomerativeClustering(n_clusters=self.n_clusters, linkage=self.linkage,
                                              metric=self.metric, connectivity=graph).fit_predict(X)
             self.assigner_ = NearestCentroid().fit(X, labels)
-            self.labels_ = labels
+            self.labels_ = np.empty_like(labels)
+            self.labels_[order] = labels    # back to the caller's row order
             return self
         rng = np.random.default_rng(self.random_state)
         idx = rng.choice(len(X), size=min(self.sample_size, len(X)), replace=False)
@@ -52,7 +58,8 @@ class SampledAgglomerative(ClusterMixin, BaseEstimator):
         self.sample_labels_ = AgglomerativeClustering(
             n_clusters=self.n_clusters, linkage=self.linkage, metric=self.metric).fit_predict(self.sample_)
         self.assigner_ = NearestCentroid().fit(self.sample_, self.sample_labels_)
-        self.labels_ = self.predict(X)
+        self.labels_ = np.empty(len(X), dtype=int)
+        self.labels_[order] = self.predict(X)
         return self
 
     def predict(self, X):

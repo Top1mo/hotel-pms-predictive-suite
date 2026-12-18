@@ -42,8 +42,8 @@
     "stability_ari": 0.609502620008571,
     "smallest_cluster": 0.05114969497888315,
     "n_found": 8,
-    "fit_seconds": 0.10967278480529785,
-    "inertia": 33253.21454993095,
+    "fit_seconds": 0.1898047924041748,
+    "inertia": 33253.21454993088,
     "iterations": 29
   },
   "tuned": {
@@ -59,8 +59,8 @@
     "stability_ari": 0.9894223665622386,
     "smallest_cluster": 0.18291881745659314,
     "n_found": 3,
-    "fit_seconds": 0.6732392311096191,
-    "inertia": 60723.943529715274,
+    "fit_seconds": 0.8432488441467285,
+    "inertia": 60723.9435297154,
     "iterations": 31,
     "shuffles_passed": 10
   },

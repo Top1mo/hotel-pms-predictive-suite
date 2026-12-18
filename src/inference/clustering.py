@@ -1,4 +1,7 @@
-"""Which customer segment is a new booking? Run: python -m src.clustering.predict_segment"""
+"""Clustering inference: which customer segment is a new booking? Run: python -m src.inference.clustering
+
+Used by the app: predict_segment(booking) loads artifacts/clustering/kmeans.joblib (the tuned K-Means).
+"""
 import joblib
 import pandas as pd
 

@@ -9,13 +9,14 @@ from src.clustering.experiment import SEED, run_baseline
 
 NAME = "gmm"           # prefix of every output file
 
-# Baseline: sklearn defaults, except n_components (default 1 is not a clustering) = 8 like K-Means
-BASELINE = {"n_clusters": 8, "covariance_type": "full", "init_params": "kmeans", "n_init": 1}
+# Baseline: sklearn defaults, except n_components (default 1 is not a clustering) = 8 like K-Means,
+# and reg_covar = 1e-4 (sklearn's 1e-6 can fail on the many 0/1 columns)
+BASELINE = {"n_clusters": 8, "covariance_type": "full", "init_params": "kmeans", "n_init": 1, "reg_covar": 1e-4}
 
 
 def build(p):
     return GaussianMixture(n_components=int(p["n_clusters"]), covariance_type=p["covariance_type"],
-                           init_params=p["init_params"], n_init=int(p["n_init"]), reg_covar=1e-4, random_state=SEED)
+                           init_params=p["init_params"], n_init=int(p["n_init"]), reg_covar=float(p["reg_covar"]), random_state=SEED)
 
 
 def information_criteria(model, Zt):

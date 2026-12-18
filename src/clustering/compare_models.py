@@ -2,7 +2,7 @@
 
 Run after the model files (baseline and tuned): python -m src.clustering.compare_models
 Reads every artifacts/<name>_summary.json (any team member's model) and writes
-outputs/tables/clustering_comparison.csv.
+outputs/clustering/tables/clustering_comparison.csv.
 """
 import json
 

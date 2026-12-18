@@ -4,7 +4,8 @@
     "n_clusters": 8,
     "covariance_type": "full",
     "init_params": "kmeans",
-    "n_init": 1
+    "n_init": 1,
+    "reg_covar": 0.0001
   },
   "baseline": {
     "config": "baseline",
@@ -12,6 +13,7 @@
     "covariance_type": "full",
     "init_params": "kmeans",
     "n_init": 1,
+    "reg_covar": 0.0001,
     "silhouette_train": 0.036675147627501084,
     "davies_bouldin_train": 4.970807460457842,
     "calinski_harabasz_train": 2558.800340176852,
@@ -20,9 +22,9 @@
     "stability_ari": 0.630272450275034,
     "smallest_cluster": 0.03216017519161583,
     "n_found": 8,
-    "fit_seconds": 2.8200104236602783,
-    "bic": -4882655.30710093,
-    "aic": -4915868.605338238,
+    "fit_seconds": 3.151014804840088,
+    "bic": -4882655.307100932,
+    "aic": -4915868.60533824,
     "converged": true
   },
   "seed": 42

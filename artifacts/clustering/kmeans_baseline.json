@@ -18,8 +18,8 @@
     "stability_ari": 0.609502620008571,
     "smallest_cluster": 0.05114969497888315,
     "n_found": 8,
-    "fit_seconds": 0.10967278480529785,
-    "inertia": 33253.21454993095,
+    "fit_seconds": 0.1898047924041748,
+    "inertia": 33253.21454993088,
     "iterations": 29
   },
   "seed": 42

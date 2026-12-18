@@ -24,6 +24,11 @@
     ],
     "n_init": [
       10
+    ],
+    "reg_covar": [
+      0.0001,
+      0.01,
+      0.1
     ]
   },
   "selection_rule": {
@@ -40,6 +45,7 @@
     "covariance_type": "full",
     "init_params": "kmeans",
     "n_init": 1,
+    "reg_covar": 0.0001,
     "silhouette_train": 0.036675147627501084,
     "davies_bouldin_train": 4.970807460457842,
     "calinski_harabasz_train": 2558.800340176852,
@@ -48,9 +54,9 @@
     "stability_ari": 0.630272450275034,
     "smallest_cluster": 0.03216017519161583,
     "n_found": 8,
-    "fit_seconds": 2.8200104236602783,
-    "bic": -4882655.30710093,
-    "aic": -4915868.605338238,
+    "fit_seconds": 3.151014804840088,
+    "bic": -4882655.307100932,
+    "aic": -4915868.60533824,
     "converged": true
   },
   "tuned": {
@@ -59,47 +65,36 @@
     "covariance_type": "tied",
     "init_params": "kmeans",
     "n_init": 10,
-    "silhouette_train": 0.18286329597348053,
-    "davies_bouldin_train": 1.4683740238143923,
-    "calinski_harabasz_train": 3608.6437644327157,
-    "silhouette_val": 0.1787370631313384,
-    "davies_bouldin_val": 1.4996747833539075,
-    "stability_ari": 1.0,
-    "smallest_cluster": 0.054059127170342565,
+    "reg_covar": 0.1,
+    "silhouette_train": 0.279969922214504,
+    "davies_bouldin_train": 1.3173055871732913,
+    "calinski_harabasz_train": 8855.610324981551,
+    "silhouette_val": 0.2725206962613225,
+    "davies_bouldin_val": 1.320493134169273,
+    "stability_ari": 0.951235597512265,
+    "smallest_cluster": 0.09917096824651964,
     "n_found": 3,
-    "fit_seconds": 6.357305526733398,
-    "bic": -3193863.967438694,
-    "aic": -3198527.392474787,
+    "fit_seconds": 4.887894630432129,
+    "bic": -12071.63921737259,
+    "aic": -16735.06425346545,
     "converged": true,
     "shuffles_passed": 10
   },
   "shuffle_checks": [
     {
-      "n_clusters": 10,
+      "n_clusters": 3,
       "covariance_type": "spherical",
       "init_params": "kmeans",
       "n_init": 10,
-      "passed": 2
+      "reg_covar": 0.1,
+      "passed": 9
     },
     {
-      "n_clusters": 10,
+      "n_clusters": 3,
       "covariance_type": "spherical",
       "init_params": "k-means++",
       "n_init": 10,
-      "passed": 3
-    },
-    {
-      "n_clusters": 9,
-      "covariance_type": "spherical",
-      "init_params": "k-means++",
-      "n_init": 10,
-      "passed": 7
-    },
-    {
-      "n_clusters": 9,
-      "covariance_type": "spherical",
-      "init_params": "kmeans",
-      "n_init": 10,
+      "reg_covar": 0.1,
       "passed": 8
     },
     {
@@ -107,18 +102,19 @@
       "covariance_type": "tied",
       "init_params": "kmeans",
       "n_init": 10,
+      "reg_covar": 0.1,
       "passed": 10
     }
   ],
   "cancellation_test": {
-    "chi2": 360.75252702033805,
+    "chi2": 1452.440837954388,
     "dof": 2,
-    "chi2_p_value": 4.60875998161559e-79,
+    "chi2_p_value": 0.0,
     "significant": true,
     "cancel_rate_per_cluster": {
-      "0": 0.1271,
-      "1": 0.3091,
-      "2": 0.3304
+      "0": 0.339,
+      "1": 0.1067,
+      "2": 0.3317
     }
   },
   "seed": 42

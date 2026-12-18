@@ -76,3 +76,32 @@ def test_shuffle_check_rejects_an_unreliable_winner():
     assert best["n_clusters"] == 4 and checks == {0: 2, 1: experiment.N_SHUFFLES}
     best, note, _ = experiment.select_best(runs, lambda row: 0)     # nothing is reliable -> best one, and say so
     assert best["n_clusters"] == 3 and "not reliable" in note
+
+
+def test_run_all_order():
+    from src.clustering import run_all
+    order = run_all.steps()
+    for algo in run_all.ALGORITHMS:
+        assert order.index(f"{algo}_baseline") < order.index(f"{algo}_tuned")   # tuned reads the baseline results
+    assert order[-1] == "compare_models"
+
+
+def test_agglomerative_ignores_row_order():
+    # identical bookings used to be merged in arrival order, so shuffling the rows changed the tree
+    rng = np.random.default_rng(0)
+    X = np.round(np.vstack([rng.normal(c, 1, (150, 3)) for c in (0, 4, 8)]))    # many identical rows
+    for linkage_metric in ("ward/euclidean", "ward/euclidean+graph10"):
+        params = {"n_clusters": 3, "linkage_metric": linkage_metric}
+        base = agglomerative_baseline.build(params).fit(X).labels_
+        perm = rng.permutation(len(X))
+        assert (agglomerative_baseline.build(params).fit(X[perm]).labels_ == base[perm]).all()
+
+
+def test_one_cluster_setting_is_scored_as_failing():
+    # a setting that puts every row in one cluster must not crash the search; it simply fails the rule
+    class OneCluster:
+        def predict(self, X):
+            return np.zeros(len(X), dtype=int)
+    Z = np.random.default_rng(0).normal(size=(50, 3))
+    row = experiment.scores(OneCluster(), Z, Z, np.zeros(50, dtype=int))
+    assert row["n_found"] == 1 and np.isnan(row["silhouette_val"])

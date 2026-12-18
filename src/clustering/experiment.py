@@ -37,7 +37,8 @@ from src.data.loader import CATEGORICAL_COLUMNS
 from src.preprocessing.pipelines import make_preprocessor, task_data
 
 ROOT = Path(__file__).resolve().parents[2]
-TABLES, FIGURES, ARTIFACTS = (ROOT / "outputs" / "tables", ROOT / "outputs" / "figures", ROOT / "artifacts")
+OUTPUTS = ROOT / "outputs" / "clustering"          # all clustering results in one place
+TABLES, FIGURES, ARTIFACTS = (OUTPUTS / "tables", OUTPUTS / "figures", ROOT / "artifacts" / "clustering")
 SEED = 42
 SIL_SAMPLE = 10000          # silhouette is slow, use a sample
 
@@ -62,6 +63,14 @@ def scores(model, Zt, Zv, refit_labels_val):
     """Unsupervised scores for one fitted model (must have predict)."""
     lt, lv = model.predict(Zt), model.predict(Zv)
     k = int(lt.max()) + 1
+    if len(np.unique(lt)) < 2 or len(np.unique(lv)) < 2:
+        # everything fell into one cluster (e.g. GMM with a large reg_covar): no separation to score,
+        # and n_found < n_clusters makes the setting fail the selection rule
+        nan = float("nan")
+        return {"silhouette_train": nan, "davies_bouldin_train": nan, "calinski_harabasz_train": nan,
+                "silhouette_val": nan, "davies_bouldin_val": nan,
+                "stability_ari": adjusted_rand_score(lv, refit_labels_val),
+                "smallest_cluster": np.bincount(lt, minlength=k).min() / len(lt), "n_found": len(np.unique(lt))}
     return {
         "silhouette_train": silhouette_score(Zt, lt, sample_size=SIL_SAMPLE, random_state=SEED),
         "davies_bouldin_train": davies_bouldin_score(Zt, lt),
@@ -288,5 +297,5 @@ def finish(name, title, search_space, build, baseline, runs, train, val, Xt, Zt,
                "shuffle_checks": [{**plain(runs.loc[i]), "passed": n} for i, n in checks.items()],
                "cancellation_test": cancel_test, "seed": SEED}
     (ARTIFACTS / f"{name}_summary.json").write_text(json.dumps(summary, indent=2, default=str))
-    print(f"\nSaved {ARTIFACTS / (name + '.joblib')} and tables/figures under outputs/")
+    print(f"\nSaved {ARTIFACTS / (name + '.joblib')} and tables/figures under outputs/clustering/")
     return table

@@ -1,0 +1,7 @@
+model,file,config,k,settings,silhouette_val,davies_bouldin_val,stability_ari,shuffles_passed,smallest_cluster,fit_seconds
+Agglomerative,agglomerative,baseline,2,linkage_metric=ward/euclidean,0.3104,1.3762,0.6083,,0.3746,1.542
+Agglomerative,agglomerative,tuned,3,linkage_metric=complete/cosine,0.2812,1.3669,0.9515,10.0,0.1872,1.2086
+Gaussian Mixture,gmm,baseline,8,"covariance_type=full, init_params=kmeans, n_init=1, reg_covar=0.0001",0.0354,5.0127,0.6303,,0.0322,3.151
+Gaussian Mixture,gmm,tuned,3,"covariance_type=tied, init_params=kmeans, n_init=10, reg_covar=0.1",0.2725,1.3205,0.9512,10.0,0.0992,4.8879
+K-Means,kmeans,baseline,8,"init=k-means++, n_init=1",0.2623,1.1452,0.6095,,0.0511,0.1898
+K-Means,kmeans,tuned,3,"init=k-means++, n_init=30",0.3012,1.3314,0.9894,10.0,0.1829,0.8432

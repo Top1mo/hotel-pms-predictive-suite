@@ -34,7 +34,7 @@ def category_strings(frame):
 def categorical_pipeline(handle_unknown, min_frequency, max_categories=None):
     """Categories -> text, missing -> 'Missing', then one-hot (sparse)."""
     return Pipeline([
-        ('strings', FunctionTransformer(category_strings, feature_names_out='one-to-one')),
-        ('impute', SimpleImputer(strategy='constant', fill_value='Missing', keep_empty_features=True)),
-        ('encode', OneHotEncoder(handle_unknown=handle_unknown, min_frequency=min_frequency,
+        ('strings', FunctionTransformer(category_strings, feature_names_out='one-to-one')),    #  1. make sure categories are text
+        ('impute', SimpleImputer(strategy='constant', fill_value='Missing', keep_empty_features=True)),     # 2. empty → "Missing"
+        ('encode', OneHotEncoder(handle_unknown=handle_unknown, min_frequency=min_frequency,        # 3. text → 0/1 columns
                                  max_categories=max_categories, sparse_output=True))])

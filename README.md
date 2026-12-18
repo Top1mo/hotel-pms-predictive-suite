@@ -8,12 +8,12 @@ Fill in your details here so contributions can be tracked:
 
 | Name                 | Student ID | GitHub            |
 | :------------------- | :--------- | :---------------- |
-| Mostafa              | 24p0353    | @Top1mo           |
-| Abdelrahman Emad     | 24p0026    | @Abdelrahman125   |
-| Mahmoud El-Assy      | 24p0333    | `<GITHUB_HANDLE>` |
-| Mohammed Shaaban     | 25p0400    | @mohammed1007     |
-| Omar Mahmoud         | 24p0025    | @OmarMahmoud1810  |
-| AbdelRahman Elmeligy | 24p0057    | @elmeligy32       |
+| Mostafa              | 24P0353    | @Top1mo           |
+| Abdelrahman Emad     | 24P0026    | @Abdelrahman125   |
+| Mahmoud El-Assy      | 24P0333    | @mahmoudelassy911 |
+| Mohammed Shaaban     | 25P0400    | @mohammed1007     |
+| Omar Mahmoud         | 24P0025    | @OmarMahmoud1810  |
+| AbdelRahman Elmeligy | 24P0057    | @elmeligy32       |
 
 ## Quick Setup
 
@@ -76,8 +76,10 @@ hotel-pms-predictive-suite/
 │   ├── tuning/
 │   ├── evaluation/
 │   └── inference/
+├── notebooks/          # supplementary notebooks (e.g. clustering.ipynb)
 ├── artifacts/
 └── outputs/
+    └── clustering/     # clustering tables and figures
 ```
 
 ## Workflow
@@ -178,22 +180,84 @@ Metric guide: **accuracy** is the fraction of all predictions correct; **precisi
 
 ## Clustering
 
-Prepare the grouped partitions, then run the clustering analysis:
+Unsupervised booking/customer segments. Three algorithms, each with a **baseline** file (sklearn defaults)
+and a **tuned** file (grid search). The tuned file reuses the baseline file's model code, and both use the
+same split, preprocessing and scores, so the comparison is fair.
+
+Run everything (after `python main.py prepare`):
 
 ```bash
-python main.py prepare
-python -m src.clustering.compare
+python -m src.clustering.run_all            # all 3 algorithms, then the comparison table
 ```
 
-Three algorithms are compared, each in a baseline and a tuned configuration: K-Means, Agglomerative (on a documented 5,000-row random sample) and Gaussian Mixture. The search covers k = 2..8 plus `init`, `linkage` and `covariance_type`, scored with silhouette and Davies-Bouldin only; no target is used, and a setting is only accepted if every cluster holds at least 2% of bookings. Clusters are fitted on train plus validation; the test partition is not read.
-
-Clustering preprocessing (`src/clustering/preprocessing.py`): LeadTime, Total_Stay_Nights and Total_Guests are log1p-transformed then scaled; yes/no flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking) stay 0/1 so a rare flag cannot dominate the distance; categories under 0.5% of bookings are grouped. Outcomes (IsCanceled, ADR) are only added afterwards to describe the clusters.
-
-Results are saved to `outputs/tables/clustering_*.csv` (all runs, baseline vs tuned, cluster profiles) and plots to `outputs/figures/clustering_*.png` (silhouette vs k, dendrogram, PCA views).
-
-## Tuned K-Means & Regression
+or step by step (each baseline before its tuned file):
 
 ```bash
-python -m src.clustering.kmeans    # saves tuned pipeline to artifacts/kmeans.joblib
+python -m src.clustering.kmeans_baseline
+python -m src.clustering.kmeans_tuned
+python -m src.clustering.gmm_baseline
+python -m src.clustering.gmm_tuned
+python -m src.clustering.agglomerative_baseline
+python -m src.clustering.agglomerative_tuned
+python -m src.clustering.compare_models
+python -m pytest tests/test_clustering_models.py
+```
+
+| File (`src/clustering/`) | Purpose |
+|---|---|
+| `preprocessing.py` | clustering features: LeadTime, Total_Stay_Nights, Total_Guests (log1p + scaled); five 0/1 flags (IsRepeatedGuest, Has_Company, Is_Family, Has_Prev_Cancellation, Has_Prev_Booking); one-hot Meal, MarketSegment, CustomerType, ReservedRoomType (categories under 0.5% grouped, weight 0.25 so they do not hide the booking behaviour) |
+| `experiment.py` | shared engine: preprocessing fitted on train only, models scored on validation, selection rule, shuffle check, saving |
+| `*_baseline.py` / `*_tuned.py` | K-Means, Gaussian Mixture, Agglomerative (hierarchical) |
+| `compare_models.py` | one table with every baseline and tuned model |
+| `run_all.py` | runs all of the above in order |
+
+**No leakage:** outcomes (IsCanceled, ADR, ReservationStatus…), lifecycle fields (AssignedRoomType,
+BookingChanges, DaysInWaitingList) and high-cardinality IDs (Country, Agent, Company) are not clustering
+inputs (checked by a test). ADR and IsCanceled are only used afterwards to describe the clusters. The test
+split is never read.
+
+**Selection rule** (same for every model, no target used): k ≥ 3, every cluster ≥ 5% of bookings,
+stability ≥ 0.90 (ARI between the train model and a model refitted on validation), then the highest
+validation silhouette (tie: lowest Davies–Bouldin). **Shuffle check:** the winner must also stay stable in
+10 random row orders; if it fails, the next-best setting is checked.
+
+**Results** (validation):
+
+| Model | Config | k | Settings | Silhouette ↑ | Davies–Bouldin ↓ | Stability ↑ | Shuffles passed |
+|---|---|---|---|---|---|---|---|
+| K-Means | baseline | 8 | k-means++, n_init=1 | 0.262 | 1.145 | 0.610 | – |
+| K-Means | **tuned** | 3 | k-means++, n_init=30 | **0.301** | 1.331 | **0.989** | **10/10** |
+| Gaussian Mixture | baseline | 8 | full, kmeans, n_init=1, reg_covar=1e-4 | 0.035 | 5.013 | 0.630 | – |
+| Gaussian Mixture | **tuned** | 3 | tied, kmeans, n_init=10, reg_covar=0.1 | 0.273 | 1.321 | **0.951** | **10/10** |
+| Agglomerative | baseline | 2 | ward/euclidean (5,000-row sample) | 0.310 | 1.376 | 0.608 | – |
+| Agglomerative | **tuned** | 3 | complete linkage, cosine distance (5,000-row sample) | 0.281 | 1.367 | **0.952** | **10/10** |
+
+Agglomerative: many bookings have identical features, so the row order used to decide which of them merge
+first and the shuffle check failed. The rows are now sorted into one fixed order before the tree is built,
+so the result no longer depends on the row order. GMM's higher-scoring settings (k=9–10) failed the shuffle
+check, so its k=3 setting was selected. `reg_covar` (extra width for each Gaussian) raised GMM's silhouette from
+0.18 to 0.27: with many 0/1 columns the Gaussians otherwise become very thin and overlap.
+
+**Segments (tuned K-Means, used by the app):**
+
+| Segment | Share | Lead time | Nights | Adults | ADR (after) | Cancelled (after) |
+|---|---|---|---|---|---|---|
+| Solo travellers | 18% | 47 days | 2.3 | 1.0 | €93 | 21% |
+| Early planners | 55% | 112 days | 4.1 | 2.1 | €114 | 37% |
+| Last-minute short stays | 26% | 28 days | 1.8 | 2.1 | €119 | 23% |
+
+Cancellation differs strongly between segments (chi-square p < 0.001), although the clusters never saw it.
+
+**Prediction for the app:** `src/inference/clustering.py` → `predict_segment(booking)` returns the cluster,
+its name and its profile (tuned K-Means).
+
+**Outputs:** trained pipelines in `artifacts/clustering/` (`<algo>_baseline.joblib`, `<algo>.joblib` = tuned;
+not committed), scores in `artifacts/clustering/<algo>_baseline.json` and `<algo>_summary.json`, tables and
+figures (k selection, PCA view, dendrogram) in `outputs/clustering/`. All diagrams together:
+`notebooks/clustering.ipynb` (supplementary only).
+
+## Regression
+
+```bash
 python -m src.regression.ridge     # Ridge baseline vs tuned skeleton (ADR, nights > 0)
 ```

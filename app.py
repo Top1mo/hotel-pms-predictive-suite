@@ -39,14 +39,15 @@ MODELS = {
                     "key": "xgboost", "cmd": "python -m src.classification.train"},
     },
     # Regression: tuned = the teammates' final models; baselines from src/regression/save_baselines.py.
+    # All live in artifacts/regression/ (the notebooks save tuned models to artifacts/, see model_path).
     "Regression": {
-        "Linear Regression": {"tuned": "linear_regression.joblib", "key": "linear_regression",
+        "Linear Regression": {"tuned": "regression/linear_regression.joblib", "key": "linear_regression",
                               "cmd": "run src/regression/linear_regression.ipynb"},
-        "Ridge": {"tuned": "ridge.joblib", "baseline": "ridge_baseline.joblib", "key": "ridge",
+        "Ridge": {"tuned": "regression/ridge.joblib", "baseline": "regression/ridge_baseline.joblib", "key": "ridge",
                   "cmd": "run src/regression/ridge.ipynb  (baseline: python -m src.regression.save_baselines)"},
-        "XGBoost": {"tuned": "xgboost.joblib", "baseline": "xgboost_baseline.joblib", "key": "xgboost",
+        "XGBoost": {"tuned": "regression/xgboost.joblib", "baseline": "regression/xgboost_baseline.joblib", "key": "xgboost",
                     "cmd": "run src/regression/xgboost.ipynb  (baseline: python -m src.regression.save_baselines)"},
-        "Random Forest": {"tuned": "random_forest_adr.joblib", "baseline": "random_forest_adr_baseline.joblib",
+        "Random Forest": {"tuned": "regression/random_forest_adr.joblib", "baseline": "regression/random_forest_adr_baseline.joblib",
                           "key": "random_forest",
                           "cmd": "python -m src.regression.random_forest --final  (baseline: python -m src.regression.save_baselines)"},
     },
@@ -74,9 +75,20 @@ DEFAULT_BOOKING = {
 
 
 # ---------------------------------------------------------------- loading (cached)
+def model_path(rel_path):
+    """Where a saved model is. Regression models live in artifacts/regression/; the regression
+    notebooks save their tuned models straight to artifacts/, so look there too."""
+    path = ART / rel_path
+    if not path.exists() and rel_path.startswith("regression/"):
+        old = ART / Path(rel_path).name
+        if old.exists():
+            return old
+    return path
+
+
 @st.cache_resource(show_spinner="Loading saved model ...")
 def load_model(rel_path):
-    return joblib.load(ART / rel_path)
+    return joblib.load(model_path(rel_path))
 
 
 @st.cache_data
@@ -291,7 +303,7 @@ def overview_page():
                 if version in m:
                     shown = "final" if m["key"] == "linear_regression" else version
                     rows.append({"Task": task, "Model": name, "Version": shown,
-                                 "Status": "✅ loaded" if exists(ART / m[version]) else "❌ missing",
+                                 "Status": "✅ loaded" if model_path(m[version]).exists() else "❌ missing",
                                  "File": f"artifacts/{m[version]}", "How to create": m["cmd"]})
     st.dataframe(pd.DataFrame(rows), hide_index=True, **WIDE)
 
@@ -342,7 +354,7 @@ def deployed_model(task):
 
 
 def get_model(m, version):
-    path = ART / m[version]
+    path = model_path(m[version])
     if not path.exists():
         st.warning(f"This model is not trained yet (`artifacts/{m[version]}` is missing).\n\n"
                    f"Create it with: `{m['cmd']}`")

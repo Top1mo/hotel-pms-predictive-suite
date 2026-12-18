@@ -49,7 +49,7 @@ def quality_tables(raw: pd.DataFrame, clean: pd.DataFrame, clean_report: dict, o
         "rows": len(raw), "columns": raw.shape[1],
         "exact_duplicate_rows": int(raw.duplicated().sum()),
         "pct_duplicates": round(raw.duplicated().mean() * 100, 2),
-        "cancel_rate_duplicates": round(float(raw[raw.duplicated(keep=False) & raw.duplicated()]["IsCanceled"].mean()), 3),
+        "cancel_rate_duplicates": round(float(raw[raw.duplicated(keep=False) & raw.duplicated()]["IsCanceled"].mean()), 3) if raw.duplicated().any() else None,
         "cancel_rate_all_rows": round(float(raw["IsCanceled"].mean()), 3),
         "missing_Children": int(raw["Children"].isna().sum()),
         "missing_Country": int(raw["Country"].isna().sum()),
@@ -170,3 +170,9 @@ def run_eda(raw: pd.DataFrame, clean: pd.DataFrame, clean_report: dict, out: Pat
     issues = quality_tables(raw, clean, clean_report, out)
     issues["figures"] = figures(raw, clean, out)
     return issues
+
+
+def analyze():
+    from src.data.prepare import ROOT, load_clean, load_h2
+    report = json.loads((ROOT/'outputs/preparation/preparation_report.json').read_text())
+    return run_eda(load_h2(ROOT/'data/raw/H2.csv'),load_clean(),report,ROOT/'outputs/eda')

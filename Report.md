@@ -79,7 +79,13 @@ Clustering preprocessing: LeadTime, Total_Stay_Nights and Total_Guests are log1p
 
 ### How to run
 
-Run `python main.py prepare` first, then:
+Run `python main.py prepare` first, then everything in one command:
+
+```
+python -m src.clustering.run_all
+```
+
+or step by step (each baseline before its tuned file):
 
 ```
 python -m src.clustering.kmeans_baseline
@@ -89,10 +95,11 @@ python -m src.clustering.gmm_tuned
 python -m src.clustering.agglomerative_baseline
 python -m src.clustering.agglomerative_tuned
 python -m src.clustering.compare_models
-python -m src.clustering.predict_segment
+python -m src.inference.clustering
 ```
 
-The last command shows the segment of one example booking, using the saved K-Means model.
+The last command shows the segment of one example booking, using the saved K-Means model
+(`src/inference/clustering.py`, which the app uses).
 
 ### Features and preprocessing
 
@@ -121,7 +128,7 @@ We chose these settings in a separate exploratory run of 60 preprocessing combin
 ### Setup
 
 1. Preprocessing and models are fitted on the training split (31,965 bookings) and scored on the validation split (10,689 bookings). The test split is not used.
-2. **Tuning method:** full grid search, which tries every setting. The search spaces are small (36 to 90 settings), so there is no need to sample them.
+2. **Tuning method:** full grid search, which tries every setting. The search spaces are small (36 to 216 settings), so there is no need to sample them.
 3. **Selection rule**, using no target: every cluster holds at least 5% of bookings, stability (ARI) is at least 0.90, and k is at least 3, because k = 2 is too general to describe customers. The best validation silhouette wins, and ties go to the lower Davies-Bouldin.
 4. **Stability (ARI):** we label the validation bookings with the model trained on train, then with a new model fitted on validation, and compare the two. 1 means the same groups, 0 means no better than chance.
 5. **Shuffle check:** the winner must also keep ARI at 0.90 or more in all 10 random row orders. If it fails, the next best setting is checked. We added this because some settings passed with one row order and failed with others.
@@ -129,10 +136,10 @@ We chose these settings in a separate exploratory run of 60 preprocessing combin
 | Model | Baseline | Search space | Settings |
 |---|---|---|---|
 | K-Means | k = 8, k-means++, 1 start | k 2-10; init: k-means++, random; n_init: 10, 30 | 36 |
-| GMM | k = 8, full covariance, kmeans start, 1 start | k 2-10; covariance: full, tied, diag, spherical; init: kmeans, k-means++ (10 starts) | 72 |
+| GMM | k = 8, full covariance, kmeans start, 1 start, reg_covar 0.0001 | k 2-10; covariance: full, tied, diag, spherical; init: kmeans, k-means++ (10 starts); reg_covar: 0.0001, 0.01, 0.1 | 216 |
 | Agglomerative | k = 2, ward, euclidean | k 2-10; linkage: ward, average, complete; distance: euclidean, manhattan, cosine; ward with 5, 10 or 20 nearest neighbours | 90 |
 
-Baselines are the scikit-learn defaults, except that GMM uses k = 8 like K-Means, because its default of 1 component is not a clustering. Agglomerative is too slow on all rows, so it uses a fixed random sample of 5,000 training bookings. The nearest-neighbour versions use all training rows.
+Baselines are the scikit-learn defaults, except that GMM uses k = 8 like K-Means, because its default of 1 component is not a clustering, and reg_covar = 0.0001 (the default 0.000001 can fail on the many 0/1 columns). `reg_covar` adds a little width to each Gaussian; with many 0/1 columns the Gaussians otherwise become very thin and overlap. Agglomerative is too slow on all rows, so it uses a fixed random sample of 5,000 training bookings. The nearest-neighbour versions use all training rows.
 
 ### Results (validation)
 
@@ -141,11 +148,11 @@ Baselines are the scikit-learn defaults, except that GMM uses k = 8 like K-Means
 | **K-Means** | Baseline | 8 | 0.262 | 1.15 | 0.61 | - | 5% |
 | **K-Means** | **Tuned** | **3** | **0.301** | **1.33** | **0.99** | **10/10** | **18%** |
 | GMM | Baseline | 8 | 0.035 | 5.01 | 0.63 | - | 3% |
-| GMM | Tuned (tied covariance) | 3 | 0.179 | 1.50 | 1.00 | 10/10 | 5% |
-| Agglomerative | Baseline | 2 | 0.315 | 1.37 | 0.73 | - | 36% |
-| Agglomerative | Tuned (ward, 10 neighbours) | 7 | 0.281 | 1.11 | 0.92 | 0/10 | 8% |
+| GMM | Tuned (tied covariance, reg_covar 0.1) | 3 | 0.273 | 1.32 | 0.95 | 10/10 | 10% |
+| Agglomerative | Baseline | 2 | 0.310 | 1.38 | 0.61 | - | 37% |
+| Agglomerative | Tuned (complete linkage, cosine) | 3 | 0.281 | 1.37 | 0.95 | 10/10 | 19% |
 
-The shuffle check is only run on tuned models. The full table is in `outputs/tables/clustering_comparison.csv`.
+The shuffle check is only run on tuned models. All three tuned models pass the selection rule and all 10 shuffles. The full table is in `outputs/clustering/tables/clustering_comparison.csv`.
 
 ### Choosing the number of clusters (K-Means)
 
@@ -168,8 +175,8 @@ Silhouette, Davies-Bouldin and smallest cluster are for the best setting at each
 1. **K-Means:** k = 3 has the best silhouette of the allowed values. All four settings at k = 3 give almost the same result (silhouette 0.301, ARI 0.99), so it does not depend on lucky starting centres.
 2. **More starts matter for larger k.** At k = 7, 10 starts give an ARI of 0.72 or 0.48, but 30 starts give 0.99.
 3. **Davies-Bouldin prefers more clusters** (lowest at k = 8, about 1.08). That is why tuned K-Means has a worse Davies-Bouldin than its baseline (1.33 against 1.15). We follow silhouette and stability, and the baseline is not stable (ARI 0.61).
-4. **GMM:** four settings had a higher silhouette (0.216 to 0.229), but passed only 2 to 8 of the 10 shuffles, so they were rejected. The chosen one is stable, but its groups are uneven: one holds 85% of bookings.
-5. **Agglomerative is not reliable on this data.** Its tuned silhouette (0.281) is lower than its baseline (0.315) because the baseline has k = 2, which our rule does not allow. Only one of the 90 settings passed the rule, and it failed all 10 shuffles. Many bookings have identical features, so the row order can decide which ones merge first. We keep it for comparison and for the dendrogram.
+4. **GMM:** adding `reg_covar` to the search raised the tuned silhouette from 0.179 to 0.273 (Davies-Bouldin 1.50 to 1.32) at the same k, with stability 0.95 and 10/10 shuffles. Two spherical settings had a higher silhouette (0.328), but passed only 8 and 9 of the 10 shuffles, so they were rejected. Its groups are uneven: one holds 74% of bookings.
+5. **Agglomerative needed a fix for row order.** Many bookings have identical features, so the order of the rows decided which ones merge first, and the tree changed when the rows were shuffled (before the fix, the best setting failed all 10 shuffles). The rows are now sorted into one fixed order before the tree is built, so the result no longer depends on the row order (checked by a test). The tuned model (complete linkage, cosine distance, k = 3) now passes the rule and all 10 shuffles. Its tuned silhouette (0.281) is lower than its baseline (0.310) because the baseline has k = 2, which our rule does not allow, and the baseline is not stable (ARI 0.61).
 6. **The clusters overlap.** A silhouette of 0.30 is modest. Booking types blend into each other, so the segments are useful descriptions, not strict categories.
 
 ### What the K-Means clusters mean (train + validation, 42,654 bookings)
@@ -188,7 +195,9 @@ ADR and IsCanceled were NOT used to build the clusters. They are only shown afte
 4. Cancellation differs clearly between the groups (chi-square test, p < 0.001), although it was not used to build them. With this many bookings even small differences are significant, so the rates matter more than the p-value.
 5. The earlier version had a Families group. The final version does not, because families are now spread over the last two groups.
 
-**GMM finds different groups:** company and repeat guests (5%, cancel rate 13%), families (10%, average price €150) and all other bookings (85%). We do not interpret the Agglomerative clusters, because they change when the rows are shuffled.
+**GMM finds different groups:** same-week bookings (16%, lead time 4 days, cancel rate 11%, more company and repeat guests), families (10%, 1.34 children, average price €150) and all other bookings (74%, cancel rate 34%).
+
+**Agglomerative finds groups close to K-Means:** long-stay planners (53%, lead time 104 days, 4.3 nights, cancel rate 35%), short stays (28%, 47 days, 1.6 nights, cancel rate 27%) and solo travellers (19%, one adult, more company and repeat guests, €92, cancel rate 21%).
 
 ### Leakage check
 
@@ -198,8 +207,9 @@ ADR and IsCanceled were NOT used to build the clusters. They are only shown afte
 
 ### Figures and files
 
-1. **Choosing k:** `outputs/figures/kmeans_k_selection.png`, `gmm_k_selection.png`, `agglomerative_k_selection.png`.
+1. **Choosing k:** `outputs/clustering/figures/kmeans_k_selection.png`, `gmm_k_selection.png`, `agglomerative_k_selection.png`.
 2. **2D PCA views:** `kmeans_pca.png`, `gmm_pca.png`, `agglomerative_pca.png`. The two components keep 73% of the variance, so groups can look more mixed than they are.
 3. **Dendrogram:** `agglomerative_dendrogram.png`, drawn on 1,000 random training bookings.
-4. **Tables** in `outputs/tables/`: for each model, all settings (`_search.csv`), baseline against tuned (`_baseline_vs_tuned.csv`) and cluster averages (`_profiles.csv`).
-5. **Saved models:** `artifacts/kmeans.joblib`, `gmm.joblib` and `agglomerative.joblib`. They are not in Git, so run the commands above to create them. The app should use `kmeans.joblib`.
+4. **Tables** in `outputs/clustering/tables/`: for each model, all settings (`_search.csv`), baseline against tuned (`_baseline_vs_tuned.csv`) and cluster averages (`_profiles.csv`, `_baseline_profiles.csv`).
+5. **Saved models:** `artifacts/clustering/kmeans.joblib`, `gmm.joblib` and `agglomerative.joblib` (tuned) and `*_baseline.joblib`. They are not in Git, so run the commands above to create them. The app should use `kmeans.joblib` through `src/inference/clustering.py`.
+6. **All diagrams together:** `notebooks/clustering.ipynb` (supplementary).
